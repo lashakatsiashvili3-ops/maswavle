@@ -54,7 +54,7 @@ const areas = {
     a: ['sp-found-5-1', 'sp-found-5-2', 'sp-found-5-3'], b: ['sp-found-5-4', 'sp-found-5-5'], c: r('sp-lead-4', 1, 2) },
   { id: 'comm', title: 'კომუნიკაცია და დამხმარე ტექნოლოგიები', desc: 'ალტერნატიული კომუნიკაცია, დამხმარე ტექნოლოგიები', color: '#fff3c4',
     a: ['sp-found-6-1', 'sp-found-6-3'], b: ['sp-found-6-2', 'sp-found-6-4'], c: r('sp-lead-5', 1, 2) },
-  { id: 'family', title: 'ოჯახი და ტრანზიცია', desc: 'მშობელთან პარტნიორობა, გადასვლები, დამოუკიდებლობა', color: '#e3e6ec',
+  { id: 'family', title: 'ოჯახი და გადასვლები', desc: 'მშობელთან პარტნიორობა, გადასვლები, დამოუკიდებლობა', color: '#e3e6ec',
     a: ['sp-found-7-3', 'sp-found-8-1'], b: ['sp-found-8-2', 'sp-found-8-3', 'sp-found-8-4'], c: r('sp-lead-6', 1, 2) },
   { id: 'needs', title: 'სპეციფიკური საჭიროებები', desc: 'აუტიზმი, ყურადღება, სწავლის სირთულეები და სხვა', color: '#d6f0f2',
     a: needs([1, 2]), b: needs([3, 4]), c: r('sp-lead-7', 1, 2) },

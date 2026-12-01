@@ -104,7 +104,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
     if (run.id && run.content.ch) {
       const entry = { id: Date.now(), lesson: run.id, lt: run.title, ch: run.content.ch, note: note.trim(), date: today(), tried: false, ref: '' };
       update(s => ({ ...s, journal: [entry, ...s.journal] }));
-      toast('გამოწვევა შეინახა ჟურნალში');
+      toast('გამოწვევა ჟურნალში შენახულია');
     }
     onClose();
   }
@@ -232,7 +232,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
       {phase === 'card' && <><span /><button className="btn" ref={footRef} onClick={() => setPhase('ask')}>დავალებებზე გადასვლა <Arrow /></button></>}
       {phase === 'ask' && (s?.k === 'mt'
         ? <span className="mut small">აირჩიე ბარათი მარცხნივ და მისი წყვილი მარჯვნივ</span>
-        : <><span className="mut small hide-m">{x?.opts ? 'შეგიძლია გამოიყენო ციფრები და Enter' : ''}</span><button className="btn" disabled={!ready} onClick={check}>{s?.k === 'open' ? 'ნიმუშთან შედარება' : 'შემოწმება'}</button></>)}
+        : <><span className="mut small hide-m">{x?.opts ? 'შეგიძლია გამოიყენო ციფრები და შეყვანის ღილაკი' : ''}</span><button className="btn" disabled={!ready} onClick={check}>{s?.k === 'open' ? 'ნიმუშთან შედარება' : 'შემოწმება'}</button></>)}
       {phase === 'fb' && <><span /><button className="btn" ref={footRef} onClick={next}>გაგრძელება <Arrow /></button></>}
       {phase === 'done' && (!run.practice && run.content.ch
         ? <><button className="btn quiet" onClick={onClose}>გამოტოვება</button><button className="btn" ref={footRef} onClick={saveChallenge}>ჟურნალში შენახვა</button></>

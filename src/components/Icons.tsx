@@ -34,7 +34,7 @@ export function Ring({ pct, size = 112, children }: { pct: number; size?: number
 
 // ბოლო შვიდი დღე: შევსებულია, თუ დღე ზედიზედ სერიის ნაწილია
 export function WeekStrip({ streak, last }: { streak: number; last: string }) {
-  const names = ['კვ', 'ორ', 'სა', 'ოთ', 'ხუ', 'პა', 'შა'];
+  const names = ['კვირა', 'ორშაბათი', 'სამშაბათი', 'ოთხშაბათი', 'ხუთშაბათი', 'პარასკევი', 'შაბათი'];
   const today = new Date(); const lastD = last ? new Date(last + 'T12:00:00') : null;
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(today.getDate() - 6 + i); return d; });
   const active = (d: Date) => {
@@ -43,7 +43,7 @@ export function WeekStrip({ streak, last }: { streak: number; last: string }) {
     return diff >= 0 && diff < streak;
   };
   return <div className="week" aria-label={`ზედიზედ ${streak} დღე`}>{days.map((d, i) =>
-    <div key={i} className={'wd' + (active(d) ? ' on' : '') + (i === 6 ? ' today' : '')}><i /><span>{names[d.getDay()]}</span></div>)}</div>;
+    <div key={i} className={'wd' + (active(d) ? ' on' : '') + (i === 6 ? ' today' : '')} title={names[d.getDay()]}><i /><span>{d.getDate()}</span></div>)}</div>;
 }
 
 // ზრდის ხე: ყოველი დასრულებული გაკვეთილი ერთი ფოთოლია

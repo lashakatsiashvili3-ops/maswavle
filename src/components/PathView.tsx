@@ -26,7 +26,7 @@ export default function PathView({ state, openLesson, practice, toast, goProfile
       <p className="eyebrow">შენი გზა · საერთო პედაგოგიური ბირთვი</p>
       <h1>{expOf(p).path}</h1>
       <p className="mut small">მორგებულია შენს გამოცდილებასა ({expOf(p).title}) და თვითშეფასებაზე.</p>
-      {!rated(p) && <p className="note">შეაფასე საკუთარი კომპეტენცია, რომ გზა შენზე მოირგოს. <button className="linkbtn" onClick={goProfile}>შეფასება</button></p>}
+      {!rated(p) && <p className="note">შეაფასე საკუთარი კომპეტენცია, რომ გზა შენზე მორგებული იყოს. <button className="linkbtn" onClick={goProfile}>შეფასება</button></p>}
     </section>
 
     <section className="hero">
@@ -99,7 +99,7 @@ function AllLessons({ state, openLesson, toast }: { state: AppState; openLesson:
           return <li key={l.id}><button className={'lrow ' + st} onClick={() => !ready ? toast('ეს გაკვეთილი მზადდება') : (setOpen(null), openLesson(mod, l))}>
             <span className="lnum">{dn ? <CheckSm /> : i + 1}</span>
             <span className="ltit">{l.title}</span>
-            <span className="lst">{dn ? 'გავლილია' : !ready ? <><ClockSm /> მზადდება</> : !op ? <><LockSm /> დაკეტილია</> : <><PlaySm /> {mins(l.id)} წთ</>}</span>
+            <span className="lst">{dn ? 'გავლილია' : !ready ? <><ClockSm /> მზადდება</> : !op ? <><LockSm /> დაკეტილია</> : <><PlaySm /> {mins(l.id)} წუთი</>}</span>
           </button></li>;
         })}</ol>
       </aside>
