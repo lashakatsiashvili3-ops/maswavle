@@ -1,0 +1,65 @@
+// არჩევანის ბლოკები, რომლებიც პირველ ნაბიჯებშიც და პროფილშიც გამოიყენება
+import { useState } from 'react';
+import { CATALOG, LEVEL_NAMES } from '../catalog';
+import type { Level, Mode, Profile, Role } from '../types';
+
+export const ROLES: { id: Role; title: string; desc: string }[] = [
+  { id: 'subject', title: 'საგნის მასწავლებელი', desc: 'ვასწავლი ერთ ან რამდენიმე საგანს' },
+  { id: 'primary', title: 'დაწყებითი კლასების მასწავლებელი', desc: 'ვასწავლი I–VI კლასებში რამდენიმე საგანს' },
+  { id: 'special', title: 'სპეციალური მასწავლებელი', desc: 'ვმუშაობ სპეციალური საგანმანათლებლო საჭიროების მქონე მოსწავლეებთან' },
+  { id: 'mentor', title: 'წამყვანი ან მენტორი მასწავლებელი', desc: 'ვეხმარები კოლეგებს პროფესიულ განვითარებაში' },
+];
+export const MODES: { id: Mode; title: string; desc: string }[] = [
+  { id: 'both', title: 'ორივე ერთად', desc: 'როგორ ვასწავლოთ და რა ვასწავლოთ — მონაცვლეობით' },
+  { id: 'did', title: 'საგნის დიდაქტიკა', desc: 'როგორ ვასწავლოთ საგანი: მეთოდები, მოსწავლის მცდარი წარმოდგენები, შეფასება' },
+  { id: 'know', title: 'საგნობრივი ცოდნა', desc: 'რა ვასწავლოთ: საგნის შინაარსის გაღრმავება და განახლება' },
+];
+export const GOALS: [number, string][] = [[10, 'მსუბუქი'], [20, 'ჩვეულებრივი'], [30, 'სერიოზული'], [50, 'ინტენსიური']];
+
+export function RolePicker({ value, onChange }: { value: Role; onChange: (r: Role) => void }) {
+  return <div className="choices">{ROLES.map(r =>
+    <button key={r.id} className={'choice' + (value === r.id ? ' on' : '')} aria-pressed={value === r.id} onClick={() => onChange(r.id)}>
+      <b>{r.title}</b><span>{r.desc}</span></button>)}</div>;
+}
+
+export function SubjectPicker({ p, set }: { p: Profile; set: (x: Partial<Profile>) => void }) {
+  const [q, setQ] = useState('');
+  const list = CATALOG.subjects.filter(s => s.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const toggle = (id: string) => {
+    const has = p.subjects.includes(id);
+    const subjects = has ? p.subjects.filter(x => x !== id) : [...p.subjects, id];
+    const main = has ? (p.main === id ? subjects[0] ?? null : p.main) : (p.main ?? id);
+    set({ subjects, main });
+  };
+  return <div>
+    <input className="search" type="search" placeholder="მოძებნე საგანი" value={q} onChange={e => setQ(e.target.value)} aria-label="საგნის ძიება" />
+    <div className="chips">{list.map(s => {
+      const on = p.subjects.includes(s.id);
+      return <div key={s.id} className={'chip-s' + (on ? ' on' : '')}>
+        <button className="chip-main" aria-pressed={on} onClick={() => toggle(s.id)}><b>{s.name}</b><span>{s.grades}</span></button>
+        {on && p.subjects.length > 1 && <button className={'chip-star' + (p.main === s.id ? ' on' : '')} onClick={() => set({ main: s.id })} aria-label="ძირითად საგნად მონიშვნა" title="ძირითადი საგანი">{p.main === s.id ? 'ძირითადი' : 'ძირითადად'}</button>}
+      </div>;
+    })}</div>
+  </div>;
+}
+
+export function LevelPicker({ value, onChange }: { value: Level[]; onChange: (l: Level[]) => void }) {
+  const all: Level[] = ['primary', 'basic', 'secondary'];
+  return <div className="choices row3">{all.map(l => {
+    const on = value.includes(l);
+    return <button key={l} className={'choice' + (on ? ' on' : '')} aria-pressed={on}
+      onClick={() => onChange(on ? value.filter(x => x !== l) : [...value, l])}><b>{LEVEL_NAMES[l]}</b></button>;
+  })}</div>;
+}
+
+export function ModePicker({ value, onChange }: { value: Mode; onChange: (m: Mode) => void }) {
+  return <div className="choices">{MODES.map(m =>
+    <button key={m.id} className={'choice' + (value === m.id ? ' on' : '')} aria-pressed={value === m.id} onClick={() => onChange(m.id)}>
+      <b>{m.title}</b><span>{m.desc}</span></button>)}</div>;
+}
+
+export function GoalPicker({ value, onChange }: { value: number; onChange: (g: number) => void }) {
+  return <div className="choices row4">{GOALS.map(([g, t]) =>
+    <button key={g} className={'choice' + (value === g ? ' on' : '')} aria-pressed={value === g} onClick={() => onChange(g)}>
+      <b>{t}</b><span>{g} XP დღეში</span></button>)}</div>;
+}

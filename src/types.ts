@@ -1,0 +1,30 @@
+export type Level = 'primary' | 'basic' | 'secondary';
+export type Role = 'subject' | 'primary' | 'special' | 'mentor';
+export type Mode = 'did' | 'know' | 'both';
+
+export interface LessonRef { id: string; title: string }
+export interface Module { id: string; title: string; lessons: LessonRef[]; levels?: Level[]; std?: string; concepts?: string }
+export interface Subject { id: string; name: string; group: string; grades: string; news: string; levels: Level[]; did: Module[]; know: Module[]; misconceptions: string[] }
+export interface RolePath { id: string; title: string; intro: string; modules: Module[] }
+export interface Catalog { version: number; core: { id: string; title: string; modules: Module[] }; subjects: Subject[]; roles: RolePath[] }
+
+export type Exercise =
+  | { k: 'mc' | 'sc' | 'two' | 'gap'; q: string; o: string[]; a: number; e: string }
+  | { k: 'tf'; q: string; a: boolean; e: string }
+  | { k: 'ord'; q: string; items: string[]; e: string }
+  | { k: 'mt'; q: string; pairs: [string, string][]; e: string }
+  | { k: 'cls'; q: string; cats: string[]; items: [string, number][]; e: string }
+  | { k: 'err'; q: string; ctx: string; lines: string[]; a: number; e: string }
+  | { k: 'open'; q: string; model: string; check: string[]; e: string };
+
+export interface LessonContent { goal?: string; std?: string; card?: string; ex: Exercise[]; ch?: string; src?: string }
+
+export interface Profile { role: Role; subjects: string[]; main: string | null; levels: Level[]; mode: Mode; goal: number; unlockAll: boolean }
+export interface JournalEntry { id: number; lesson: string; lt: string; ch: string; note: string; date: string; tried: boolean; ref: string }
+export interface AppState {
+  v: 1; updatedAt: number; profile: Profile | null;
+  xp: number; streak: number; best: number; last: string;
+  hearts: number; hDay: string; tXp: number; tDay: string;
+  done: Record<string, { at: string; perfect: boolean }>;
+  perfect: number; played: number; journal: JournalEntry[];
+}

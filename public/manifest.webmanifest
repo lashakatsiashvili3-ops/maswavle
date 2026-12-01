@@ -1,0 +1,11 @@
+{
+  "name": "ზრდის ბილიკი",
+  "short_name": "ზრდის ბილიკი",
+  "description": "მასწავლებლის პროფესიული ზრდის აპლიკაცია",
+  "lang": "ka",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fbfaf5",
+  "theme_color": "#2f9e5b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
