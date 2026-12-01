@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Profile } from '../types';
-import { subjectById } from '../catalog';
+import { SUBJECTS_ON, subjectById } from '../catalog';
 import { DirectionPicker, GoalPicker, LevelPicker, ModePicker, RolePicker, SubjectPicker } from './Settings';
 import { LeafMark, Tree } from './Icons';
 import AccountBox from './AccountBox';
@@ -22,7 +22,7 @@ export default function Onboarding({ onDone, acc, account }: { onDone: (p: Profi
     { key: 'mode', t: 'რა გინდა, რომ ისწავლო?', d: 'საერთო პედაგოგიური ბირთვი ყველასთვის ხელმისაწვდომია. რეჟიმს ნებისმიერ დროს შეცვლი პროფილში.', ok: true, body: <ModePicker value={p.mode} onChange={mode => set({ mode })} /> },
     { key: 'goal', t: 'დღის მიზანი', d: 'ერთი გაკვეთილი დაახლოებით ათი ქულაა.', ok: true, body: <GoalPicker value={p.goal} onChange={goal => set({ goal })} /> },
   ];
-  const steps = special ? all.filter(s => ['hello', 'dir', 'lvl', 'goal'].includes(s.key)) : all;
+  const steps = special ? all.filter(s => ['hello', 'dir', 'lvl', 'goal'].includes(s.key)) : SUBJECTS_ON ? all : all.filter(s => ['hello', 'dir', 'goal'].includes(s.key));
   const s = steps[Math.min(step, steps.length - 1)];
   const next = () => {
     if (s.key === 'subj' && p.levels.length === 0 && p.main) {

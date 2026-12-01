@@ -6,6 +6,7 @@ export const CATALOG = catalogJson as unknown as Catalog;
 export const LESSONS = lessonsJson as unknown as Record<string, LessonContent>;
 
 export const LEVEL_NAMES: Record<Level, string> = { primary: 'დაწყებითი (I–VI)', basic: 'საბაზო (VII–IX)', secondary: 'საშუალო (X–XII)' };
+export const SUBJECTS_ON = CATALOG.subjects.length > 0;
 export const hasContent = (id: string) => !!LESSONS[id];
 export const subjectById = (id: string | null) => CATALOG.subjects.find(s => s.id === id) || null;
 export const roleById = (id: string) => CATALOG.roles.find(r => r.id === id) || null;

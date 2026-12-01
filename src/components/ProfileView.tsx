@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AppState, Profile } from '../types';
-import { readyCount, subjectById, totalCount } from '../catalog';
+import { readyCount, subjectById, SUBJECTS_ON, totalCount } from '../catalog';
 import { BADGES, earned } from '../state';
 import type { SyncStatus } from '../storage';
 import { Milestone } from './Icons';
@@ -29,7 +29,7 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
     ['mode', 'ბილიკის რეჟიმი', { both: 'ორივე ერთად', did: 'საგნის დიდაქტიკა', know: 'საგნობრივი ცოდნა' }[p.mode]],
     ['goal', 'დღის მიზანი', p.goal + ' ქულა'],
   ];
-  const rows = special ? rows0.filter(r => ['dir', 'levels', 'goal'].includes(r[0])) : rows0;
+  const rows = special ? rows0.filter(r => ['dir', 'levels', 'goal'].includes(r[0])) : SUBJECTS_ON ? rows0 : rows0.filter(r => ['dir', 'goal'].includes(r[0]));
 
   return <div>
     <h1 className="pg">ჩემი პროფილი</h1>
@@ -57,7 +57,7 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
       <label className="chx"><input type="checkbox" checked={p.unlockAll} onChange={ev => setP({ unlockAll: ev.target.checked })} /> მოდულის შიგნით გაკვეთილების თავისუფალი თანმიმდევრობა</label>
     </div>
 
-    {!special && p.subjects.length > 0 && <><h2 className="sec">საგნების ბილიკები</h2>
+    {!special && SUBJECTS_ON && p.subjects.length > 0 && <><h2 className="sec">საგნების ბილიკები</h2>
       <div className="panel">{p.subjects.map(id => { const s = subjectById(id)!; const mods = [...s.did, ...s.know]; const r = readyCount(mods), t = totalCount(mods);
         return <div className="ur" key={id}><span>{s.name}</span><span className="mut tr">{r} / {t} მზა</span><div className="bar"><i style={{ width: (t ? r / t * 100 : 0) + '%' }} /></div></div>; })}
         <p className="small mut">საგნობრივი ბილიკების სტრუქტურა მზადაა; გაკვეთილები ეტაპობრივად ემატება.</p></div></>}

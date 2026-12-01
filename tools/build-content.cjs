@@ -39,7 +39,11 @@ proto.forEach((u, ui) => u.ls.forEach((l, li) => {
   const id = MAP[`${ui}-${li}`]; if (!id) throw new Error('unmapped ' + ui + li);
   lessons[id] = { ex: l.ex, ch: l.ch };
 }));
-[core1, core2, civics, special.lessons].forEach(f => Object.entries(f).forEach(([id, l]) => lessons[id] = l));
+// მიმდინარე ფარგლები: მხოლოდ საერთო პედაგოგიური ბირთვი და სპეციალური მასწავლებლის მიმართულება.
+// საგნებისა და როლების ბილიკები (და civics.cjs-ის გაკვეთილები) შენახულია და მოგვიანებით ჩაირთვება: SUBJECTS_ON = true.
+const SUBJECTS_ON = false;
+if (!SUBJECTS_ON) { subjects.length = 0; roles.length = 0; }
+[core1, core2, ...(SUBJECTS_ON ? [civics] : []), special.lessons].forEach(f => Object.entries(f).forEach(([id, l]) => lessons[id] = l));
 // სპეციალური მასწავლებლის მიმართულება
 const specialCat = { tracks: special.tracks.map(t => ({ id: t.id, label: t.label, title: t.title, modules: t.modules.map((m, j) => ({ id: `${t.id}-${j+1}`, title: m[0], lessons: m[1].map((x, k) => ({ id: `${t.id}-${j+1}-${k+1}`, title: x })) })) })) };
 

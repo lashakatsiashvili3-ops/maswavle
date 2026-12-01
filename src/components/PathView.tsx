@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AppState, LessonRef, Module } from '../types';
-import { hasContent, isOpen, LESSONS, nextLesson, readyCount, subjectById, totalCount, tracksFor } from '../catalog';
+import { SUBJECTS_ON, hasContent, isOpen, LESSONS, nextLesson, readyCount, subjectById, totalCount, tracksFor } from '../catalog';
 import type { Track } from '../catalog';
 import { Arrow, CheckSm, ClockSm, Close, LockSm, PlaySm, Ring, Tree, WeekStrip } from './Icons';
 
@@ -46,12 +46,12 @@ export default function PathView({ state, subjectId, setSubject, openLesson, pra
       </div>
     </section>
 
-    {p.direction === 'general' && p.subjects.length > 1 && <div className="chips-row" role="group" aria-label="საგანი">
+    {SUBJECTS_ON && p.direction === 'general' && p.subjects.length > 1 && <div className="chips-row" role="group" aria-label="საგანი">
       {p.subjects.map(id => <button key={id} className={id === subjectId ? 'on' : ''} aria-pressed={id === subjectId} onClick={() => setSubject(id)}>{subjectById(id)?.name}</button>)}
     </div>}
 
-    <div className="seg" role="tablist" aria-label="ბილიკი">{tracks.map(t => <button key={t.id} role="tab" aria-selected={t.id === track.id} className={t.id === track.id ? 'on' : ''} onClick={() => { setTab(t.id); setOpen(null); }}>
-      {t.label}<small>{readyCount(t.modules)}/{totalCount(t.modules)}</small></button>)}</div>
+    {tracks.length > 1 && <div className="seg" role="tablist" aria-label="ბილიკი">{tracks.map(t => <button key={t.id} role="tab" aria-selected={t.id === track.id} className={t.id === track.id ? 'on' : ''} onClick={() => { setTab(t.id); setOpen(null); }}>
+      {t.label}<small>{readyCount(t.modules)}/{totalCount(t.modules)}</small></button>)}</div>}
 
     <div className="trackhead">
       <h2>{track.title}</h2>
