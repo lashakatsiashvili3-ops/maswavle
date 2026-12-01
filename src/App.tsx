@@ -15,6 +15,8 @@ import ProfileView from './components/ProfileView';
 import Lesson from './components/Lesson';
 import type { LessonRun } from './components/Lesson';
 import Round from './components/Round';
+import Sim from './components/Sim';
+import type { Sim as SimT } from './content/sims';
 import type { RoundCard } from './components/Round';
 import { buildPath } from './path';
 import { GIFT, questState, questView } from './fun';
@@ -31,6 +33,7 @@ export default function App() {
   const [view, setView] = useState<View>(viewFromHash);
   const [run, setRun] = useState<LessonRun | null>(null);
   const [round, setRound] = useState<RoundCard[] | null>(null);
+  const [sim, setSim] = useState<{ s: SimT; color: string } | null>(null);
   const [subject, setSubject] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const [sync, setSync] = useState<SyncStatus>('local');
@@ -110,13 +113,14 @@ export default function App() {
       </div>
     </header>
     <main>
-      {view === 'path' && <PathView key={p.direction} state={state} subjectId={subj} setSubject={setSubject} openLesson={openLesson} practice={practice} quick={quick} openGift={openGift} toast={toast} goProfile={() => go('profile')} />}
+      {view === 'path' && <PathView key={p.direction} state={state} subjectId={subj} setSubject={setSubject} openLesson={openLesson} practice={practice} quick={quick} openGift={openGift} openSim={(s, color) => setSim({ s, color })} toast={toast} goProfile={() => go('profile')} />}
       {view === 'journal' && <Journal state={state} update={update} toast={toast} />}
       {view === 'profile' && <ProfileView state={state} update={update} sync={sync} acc={acc} account={account.current} reset={reset} toast={toast} />}
       <p className="foot">ზრდის ბილიკი · ვერსია 0.6 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
     </main>
     <nav className="bottom" aria-label="მენიუ">{NAV.map(([v, t, Ic]) => <button key={v} className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}><Ic /><span>{t}</span></button>)}</nav>
     {run && <Lesson key={run.id ?? 'practice'} run={run} state={state} update={update} onClose={() => setRun(null)} toast={toast} />}
+    {sim && <Sim key={sim.s.id} sim={sim.s} color={sim.color} state={state} update={update} onClose={() => setSim(null)} />}
     {round && <Round cards={round} state={state} update={update} onClose={() => setRound(null)} />}
     <div className={'toast' + (msg ? ' show' : '')} role="status">{msg}</div>
   </div>;

@@ -112,7 +112,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
     };
     update(apply);
     const nb = earned(apply(state)).filter(b => !before.includes(b));
-    setResult({ gain, bonus, bonusLabel: `ზედიზედ ${maxCombo}`, acc: Math.round(total / (total + mis) * 100), xpBefore: state.xp, badges: nb });
+    setResult({ gain, bonus, bonusLabel: "სერიის ბონუსი", acc: Math.round(total / (total + mis) * 100), xpBefore: state.xp, badges: nb });
     setPhase('done');
   }
   function saveChallenge() {

@@ -6,12 +6,12 @@ import { sfx } from '../sound';
 import { Tree } from './Icons';
 
 export interface RewardData { gain: number; bonus: number; bonusLabel?: string; acc: number; xpBefore: number; badges: string[] }
-interface Props { data: RewardData; state: AppState; title: string; sub?: string; third?: { v: string; t: string; n?: string }; children?: React.ReactNode }
+interface Props { data: RewardData; state: AppState; title: string; sub?: string; third?: { v: string; t: string; n?: string }; second?: { v: string; t: string; n?: string }; children?: React.ReactNode }
 
 const COLS = ['#7fd1ae', '#f2a65a', '#8fb4f0', '#f3c6dc', '#ffd76a'];
 
 // ჯილდოს მომენტი: კონფეტი, ხის ზრდა, ქულები, ახალი მიღწევები, დონის ზოლი და დღის ამოცანები
-export default function Reward({ data, state, title, sub, third, children }: Props) {
+export default function Reward({ data, state, title, sub, second, third, children }: Props) {
   const before = levelOf(data.xpBefore), after = levelOf(state.xp);
   const up = after.n > before.n;
   const qv = questView(state, true);
@@ -25,7 +25,8 @@ export default function Reward({ data, state, title, sub, third, children }: Pro
     {sub && <p className="mut">{sub}</p>}
     <div className="rw-stats">
       <div className="g"><span>ქულა</span><b>+{data.gain}</b>{data.bonus > 0 && <em>{data.bonusLabel ?? 'ბონუსი'} +{data.bonus}</em>}</div>
-      <div className="b"><span>სიზუსტე</span><b>{data.acc}%</b>{data.acc === 100 && <em>უშეცდომოდ</em>}</div>
+      {second ? <div className="b"><span>{second.t}</span><b>{second.v}</b>{second.n && <em>{second.n}</em>}</div>
+        : <div className="b"><span>სიზუსტე</span><b>{data.acc}%</b>{data.acc === 100 && <em>უშეცდომოდ</em>}</div>}
       <div className="o"><span>{third?.t ?? 'სერია'}</span><b>{third?.v ?? state.streak}</b><em>{third?.n ?? 'დღე ზედიზედ'}</em></div>
     </div>
     {data.badges.map(id => { const b = BADGES.find(x => x.id === id); return b && <div className="rw-badge" key={id}>

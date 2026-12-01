@@ -1,4 +1,6 @@
 import { CATALOG, findLesson, hasContent } from './catalog';
+import { SIMS } from './content/sims';
+import type { Sim } from './content/sims';
 import type { AppState, Area, Exp, Lvl, Module, LessonRef, Profile } from './types';
 
 // გამოცდილების საფეხურები და მათი საწყისი გზა
@@ -40,3 +42,17 @@ export function buildPath(p: Profile): PathItem[] {
   return out;
 }
 export const nextInPath = (path: PathItem[], st: AppState) => path.find(i => !st.done[i.id] && hasContent(i.id)) || null;
+
+// სიუჟეტი: სასწავლო წლის თავები; თითოეული თავი ერთი სიმულაციაა, სუსტი სფეროები წინ
+export const CHAPTERS = ['სექტემბერი: ახალი სასწავლო წელი', 'ოქტომბერი: პირველი სირთულეები', 'ნოემბერი: შუა სემესტრი', 'დეკემბერი: შეფასების დრო', 'იანვარი: ახალი დასაწყისი', 'თებერვალი: გუნდური მუშაობა', 'მარტი: გაზაფხულის გამოწვევები', 'აპრილი: ზრდის დრო', 'მაისი: სასწავლო წლის დასასრული'];
+export interface Chapter { n: number; title: string; sim: Sim; area: Area; done: boolean; open: boolean }
+export function story(p: Profile, st: AppState): Chapter[] {
+  const areas = areasFor(p);
+  const order = areas.map((a, i) => ({ a, r: p.self[a.id] ?? 2, i })).sort((x, y) => x.r - y.r || x.i - y.i).map(x => x.a.id);
+  const sims = SIMS.filter(s => s.dir === p.direction).sort((x, y) => order.indexOf(x.area) - order.indexOf(y.area));
+  let open = true;
+  return sims.map((sim, i) => {
+    const done = !!st.sims?.[sim.id]; const ch = { n: i + 1, title: CHAPTERS[i] || `თავი ${i + 1}`, sim, area: areas.find(a => a.id === sim.area) || areas[0], done, open };
+    open = open && done; return ch;
+  });
+}
