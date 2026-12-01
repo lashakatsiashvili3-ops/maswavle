@@ -11,6 +11,8 @@ const core2 = require('./core2.cjs');
 const core3 = require('./core3.cjs');
 const core4 = require('./core4.cjs');
 const core5 = require('./core5.cjs');
+const sp2 = require('./sp2.cjs');
+const sp3 = require('./sp3.cjs');
 
 const SUBJECT_IDS = ['ka','ka2','math','foreign','science','physics','chemistry','biology','geography','history','civics','primary-social','art','music','pe','ict','chess'];
 const ROLE_IDS = ['primary','special','mentor'];
@@ -46,7 +48,7 @@ proto.forEach((u, ui) => u.ls.forEach((l, li) => {
 // საგნებისა და როლების ბილიკები (და civics.cjs-ის გაკვეთილები) შენახულია და მოგვიანებით ჩაირთვება: SUBJECTS_ON = true.
 const SUBJECTS_ON = false;
 if (!SUBJECTS_ON) { subjects.length = 0; roles.length = 0; }
-[core1, core2, core3, core4, core5, ...(SUBJECTS_ON ? [civics] : []), special.lessons].forEach(f => Object.entries(f).forEach(([id, l]) => lessons[id] = l));
+[core1, core2, core3, core4, core5, ...(SUBJECTS_ON ? [civics] : []), special.lessons, sp2, sp3].forEach(f => Object.entries(f).forEach(([id, l]) => lessons[id] = l));
 // სპეციალური მასწავლებლის მიმართულება
 const specialCat = { tracks: special.tracks.map(t => ({ id: t.id, label: t.label, title: t.title, modules: t.modules.map((m, j) => ({ id: `${t.id}-${j+1}`, title: m[0], lessons: m[1].map((x, k) => ({ id: `${t.id}-${j+1}-${k+1}`, title: x })) })) })) };
 
