@@ -14,6 +14,7 @@ export interface Track { id: string; label: string; title: string; intro?: strin
 
 // ბილიკები, რომლებიც მომხმარებლის პროფილის მიხედვით ჩანს
 export function tracksFor(p: Profile, subjectId: string | null): Track[] {
+  if (p.direction === 'special') return CATALOG.special.tracks.map(t => ({ id: t.id, label: t.label, title: t.title, modules: t.modules }));
   const t: Track[] = [{ id: 'core', label: 'ბირთვი', title: CATALOG.core.title, modules: CATALOG.core.modules }];
   const s = subjectById(subjectId);
   if (s) {
@@ -23,7 +24,7 @@ export function tracksFor(p: Profile, subjectId: string | null): Track[] {
       t.push({ id: 'know', label: 'საგნობრივი ცოდნა', title: s.name + ': საგნობრივი ცოდნა', modules: mods.length ? mods : s.know });
     }
   }
-  if (p.role !== 'subject') { const r = roleById(p.role); if (r) t.push({ id: 'role', label: 'როლი', title: r.title, intro: r.intro, modules: r.modules }); }
+  if (p.role === 'primary' || p.role === 'mentor') { const r = roleById(p.role); if (r) t.push({ id: 'role', label: 'როლი', title: r.title, intro: r.intro, modules: r.modules }); }
   return t;
 }
 
@@ -43,7 +44,7 @@ export function nextLesson(tracks: Track[], st: AppState): { m: Module; l: Lesso
 }
 
 export function allModules(): Module[] {
-  return [...CATALOG.core.modules, ...CATALOG.subjects.flatMap(s => [...s.did, ...s.know]), ...CATALOG.roles.flatMap(r => r.modules)];
+  return [...CATALOG.core.modules, ...CATALOG.subjects.flatMap(s => [...s.did, ...s.know]), ...CATALOG.roles.flatMap(r => r.modules), ...CATALOG.special.tracks.flatMap(t => t.modules)];
 }
 export function findLesson(id: string): { m: Module; l: LessonRef } | null {
   for (const m of allModules()) for (const l of m.lessons) if (l.id === id) return { m, l };

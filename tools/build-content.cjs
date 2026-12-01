@@ -6,6 +6,7 @@ const SUB = require('./doc-subjects.cjs');
 const proto = require('./proto.json');
 const core1 = require('./core1.cjs');
 const civics = require('./civics.cjs');
+const special = require('./special.cjs');
 
 const SUBJECT_IDS = ['ka','ka2','math','foreign','science','physics','chemistry','biology','geography','history','civics','primary-social','art','music','pe','ict','chess'];
 const ROLE_IDS = ['primary','special','mentor'];
@@ -37,12 +38,14 @@ proto.forEach((u, ui) => u.ls.forEach((l, li) => {
   const id = MAP[`${ui}-${li}`]; if (!id) throw new Error('unmapped ' + ui + li);
   lessons[id] = { ex: l.ex, ch: l.ch };
 }));
-[core1, civics].forEach(f => Object.entries(f).forEach(([id, l]) => lessons[id] = l));
+[core1, civics, special.lessons].forEach(f => Object.entries(f).forEach(([id, l]) => lessons[id] = l));
+// სპეციალური მასწავლებლის მიმართულება
+const specialCat = { tracks: special.tracks.map(t => ({ id: t.id, label: t.label, title: t.title, modules: t.modules.map((m, j) => ({ id: `${t.id}-${j+1}`, title: m[0], lessons: m[1].map((x, k) => ({ id: `${t.id}-${j+1}-${k+1}`, title: x })) })) })) };
 
-const all = [...coreMods, ...subjects.flatMap(s => [...s.did, ...s.know]), ...roles.flatMap(r => r.modules)].flatMap(m => m.lessons.map(l => l.id));
+const all = [...coreMods, ...subjects.flatMap(s => [...s.did, ...s.know]), ...roles.flatMap(r => r.modules), ...specialCat.tracks.flatMap(t => t.modules)].flatMap(m => m.lessons.map(l => l.id));
 Object.keys(lessons).forEach(id => { if (!all.includes(id)) throw new Error('lesson without slot ' + id); });
 
 const out = path.join(__dirname, '..', 'src', 'content');
-fs.writeFileSync(path.join(out, 'catalog.json'), JSON.stringify({ version: 1, core: { id: 'core', title: 'საერთო პედაგოგიური ბირთვი', modules: coreMods }, subjects, roles }, null, 1));
+fs.writeFileSync(path.join(out, 'catalog.json'), JSON.stringify({ version: 1, core: { id: 'core', title: 'საერთო პედაგოგიური ბირთვი', modules: coreMods }, subjects, roles: roles.filter(r => r.id !== 'special'), special: specialCat }, null, 1));
 fs.writeFileSync(path.join(out, 'lessons.json'), JSON.stringify(lessons, null, 1));
 console.log('slots', all.length, 'lessons', Object.keys(lessons).length);

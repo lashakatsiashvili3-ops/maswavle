@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { AppState, Profile } from '../types';
-import { CATALOG, readyCount, subjectById, totalCount } from '../catalog';
+import { readyCount, subjectById, totalCount } from '../catalog';
 import { BADGES, earned } from '../state';
 import type { SyncStatus } from '../storage';
-import { Medal } from './Icons';
-import { GoalPicker, LevelPicker, ModePicker, ROLES, RolePicker, SubjectPicker } from './Settings';
+import { Milestone } from './Icons';
+import { DIRECTIONS, DirectionPicker, GoalPicker, LevelPicker, ModePicker, ROLES, RolePicker, SubjectPicker } from './Settings';
 
 interface Props { state: AppState; update: (f: (s: AppState) => AppState) => void; sync: SyncStatus; reset: () => void; toast: (m: string) => void }
 const SYNC: Record<SyncStatus, string> = { local: 'პროგრესი ინახება ამ მოწყობილობაზე', connecting: 'ღრუბელთან დაკავშირება…', cloud: 'პროგრესი სინქრონიზებულია ღრუბელთან', error: 'სინქრონიზაცია ვერ მოხერხდა; პროგრესი ინახება ამ მოწყობილობაზე' };
@@ -16,32 +16,35 @@ export default function ProfileView({ state, update, sync, reset, toast }: Props
   const setP = (x: Partial<Profile>) => update(s => ({ ...s, profile: { ...s.profile!, ...x } }));
   const e = earned(state);
   const tried = state.journal.filter(j => j.tried).length;
-  const coreReady = readyCount(CATALOG.core.modules);
-  const coreDone = CATALOG.core.modules.flatMap(m => m.lessons).filter(l => state.done[l.id]).length;
+  const doneN = Object.keys(state.done).length;
 
-  const rows: [string, string, string][] = [
+  const special = p.direction === 'special';
+  const rows0: [string, string, string][] = [
+    ['dir', 'მიმართულება', DIRECTIONS.find(d => d.id === p.direction)?.title || ''],
     ['role', 'როლი', ROLES.find(r => r.id === p.role)?.title || ''],
     ['subjects', 'საგნები', p.subjects.map(id => subjectById(id)?.name + (id === p.main && p.subjects.length > 1 ? ' (ძირითადი)' : '')).join(', ') || 'არ არის არჩეული'],
     ['levels', 'საფეხური', p.levels.map(l => ({ primary: 'დაწყებითი', basic: 'საბაზო', secondary: 'საშუალო' }[l])).join(', ')],
     ['mode', 'ბილიკის რეჟიმი', { both: 'ორივე ერთად', did: 'საგნის დიდაქტიკა', know: 'საგნობრივი ცოდნა' }[p.mode]],
-    ['goal', 'დღის მიზანი', p.goal + ' XP'],
+    ['goal', 'დღის მიზანი', p.goal + ' ქულა'],
   ];
+  const rows = special ? rows0.filter(r => ['dir', 'levels', 'goal'].includes(r[0])) : rows0;
 
   return <div>
     <h1 className="pg">ჩემი პროფილი</h1>
     <div className="grid">
-      <div className="tile card"><b>{state.xp}</b><span>სულ XP</span></div>
-      <div className="tile card"><b>{state.streak}</b><span>დღიანი სერია</span></div>
-      <div className="tile card"><b>{coreDone} / {coreReady}</b><span>ბირთვის მზა გაკვეთილი</span></div>
-      <div className="tile card"><b>{state.perfect}</b><span>უშეცდომო გაკვეთილი</span></div>
-      <div className="tile card"><b>{tried}</b><span>კლასში გამოცდილი</span></div>
+      <div className="tile"><b>{doneN}</b><span>ფოთოლი ზრდის ხეზე</span></div>
+      <div className="tile"><b>{state.xp}</b><span>ქულა სულ</span></div>
+      <div className="tile"><b>{state.streak}</b><span>დღე ზედიზედ (საუკეთესო: {state.best})</span></div>
+      <div className="tile"><b>{state.perfect}</b><span>უშეცდომო გაკვეთილი</span></div>
+      <div className="tile"><b>{tried}</b><span>კლასში გამოცდილი გამოწვევა</span></div>
     </div>
 
     <h2 className="sec">პარამეტრები</h2>
-    <div className="card settings">{rows.map(([k, t, v]) => <div key={k} className="setrow">
+    <div className="panel settings">{rows.map(([k, t, v]) => <div key={k} className="setrow">
       <div><span className="small mut">{t}</span><b>{v}</b></div>
-      <button className="btn ghost sm" onClick={() => setEdit(edit === k ? null : k)}>{edit === k ? 'დახურვა' : 'შეცვლა'}</button>
+      <button className="btn quiet sm" onClick={() => setEdit(edit === k ? null : k)}>{edit === k ? 'დახურვა' : 'შეცვლა'}</button>
       {edit === k && <div className="setedit">
+        {k === 'dir' && <DirectionPicker value={p.direction} onChange={direction => setP({ direction })} />}
         {k === 'role' && <RolePicker value={p.role} onChange={role => setP({ role })} />}
         {k === 'subjects' && <SubjectPicker p={p} set={setP} />}
         {k === 'levels' && <LevelPicker value={p.levels} onChange={levels => levels.length ? setP({ levels }) : toast('მინიმუმ ერთი საფეხური უნდა იყოს არჩეული')} />}
@@ -49,24 +52,24 @@ export default function ProfileView({ state, update, sync, reset, toast }: Props
         {k === 'goal' && <GoalPicker value={p.goal} onChange={goal => setP({ goal })} />}
       </div>}
     </div>)}
-      <label className="chx"><input type="checkbox" checked={p.unlockAll} onChange={ev => setP({ unlockAll: ev.target.checked })} /> ყველა მზა გაკვეთილის გახსნა თანმიმდევრობის გარეშე</label>
+      <label className="chx"><input type="checkbox" checked={p.unlockAll} onChange={ev => setP({ unlockAll: ev.target.checked })} /> მოდულის შიგნით გაკვეთილების თავისუფალი თანმიმდევრობა</label>
     </div>
 
-    {p.subjects.length > 0 && <><h2 className="sec">საგნების ბილიკები</h2>
-      <div className="card">{p.subjects.map(id => { const s = subjectById(id)!; const mods = [...s.did, ...s.know]; const r = readyCount(mods), t = totalCount(mods);
+    {!special && p.subjects.length > 0 && <><h2 className="sec">საგნების ბილიკები</h2>
+      <div className="panel">{p.subjects.map(id => { const s = subjectById(id)!; const mods = [...s.did, ...s.know]; const r = readyCount(mods), t = totalCount(mods);
         return <div className="ur" key={id}><span>{s.name}</span><span className="mut tr">{r} / {t} მზა</span><div className="bar"><i style={{ width: (t ? r / t * 100 : 0) + '%' }} /></div></div>; })}
         <p className="small mut">საგნობრივი ბილიკების სტრუქტურა მზადაა; გაკვეთილები ეტაპობრივად ემატება.</p></div></>}
 
-    <h2 className="sec">ჯილდოები ({e.length} / {BADGES.length})</h2>
-    <div className="badges">{BADGES.map(b => <div key={b.id} className={'bd' + (e.includes(b.id) ? '' : ' no')}><Medal color={b.color} /><b>{b.title}</b><span>{b.desc}</span></div>)}</div>
+    <h2 className="sec">ეტაპები ({e.length} / {BADGES.length})</h2>
+    <div className="badges">{BADGES.map(b => <div key={b.id} className={'bd' + (e.includes(b.id) ? '' : ' no')}><Milestone on={e.includes(b.id)} /><div><b>{b.title}</b><span>{b.desc}</span></div></div>)}</div>
 
     <h2 className="sec">მონაცემები</h2>
-    <div className="card"><p>{SYNC[sync]}</p>
-      <button className="btn ghost sm" onClick={() => setConfirm(true)}>პროგრესის განულება</button></div>
+    <div className="panel"><p>{SYNC[sync]}</p>
+      <button className="btn quiet sm" onClick={() => setConfirm(true)}>პროგრესის განულება</button></div>
 
-    {confirm && <div className="modal" onClick={ev => { if (ev.target === ev.currentTarget) setConfirm(false); }}><div className="card">
+    {confirm && <div className="modal" onClick={ev => { if (ev.target === ev.currentTarget) setConfirm(false); }}><div className="panel">
       <h3>პროგრესის განულება</h3><p className="mut">წაიშლება პროფილი, ქულები, სერია, დასრულებული გაკვეთილები და ჟურნალი. ამის დაბრუნება შეუძლებელია.</p>
-      <div className="row"><button className="btn red" autoFocus onClick={() => { setConfirm(false); reset(); }}>განულება</button><button className="btn ghost" onClick={() => setConfirm(false)}>გაუქმება</button></div>
+      <div className="row"><button className="btn danger" autoFocus onClick={() => { setConfirm(false); reset(); }}>განულება</button><button className="btn quiet" onClick={() => setConfirm(false)}>გაუქმება</button></div>
     </div></div>}
   </div>;
 }
