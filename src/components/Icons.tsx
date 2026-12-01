@@ -10,7 +10,7 @@ export const LeafMark = ({ size = 30 }: P) => (
   </svg>);
 
 export const LeafIcon = ({ size = 18 }: P) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15" fill="var(--leaf)" /><path d="M5 20c3-5 7-8 11-10" {...line} stroke="var(--card)" strokeWidth={1.4} /></svg>);
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M12 3v2M8 5h8l1 3v9a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3V8z" fill="#ffb547" /><path d="M12 10c1.5 1.6 1.5 3.4 0 5-1.5-1.6-1.5-3.4 0-5z" fill="#2a1d3d" /></svg>);
 export const DaysIcon = ({ size = 18 }: P) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" {...line} /><path d="M3.5 10h17M8 3v4M16 3v4" {...line} /><circle cx="12" cy="15" r="1.8" fill="currentColor" /></svg>);
 
@@ -80,3 +80,29 @@ export const HomeIcon = () => (<svg width="22" height="22" viewBox="0 0 24 24" a
 export const BookIcon = () => (<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z" {...line} /><path d="M9 9h5M9 12.5h5" {...line} /></svg>);
 export const UserIcon = () => (<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8" {...line} /><path d="M5 20c1.2-3.8 3.8-5.3 7-5.3s5.8 1.5 7 5.3" {...line} /></svg>);
 export const Milestone = ({ on }: { on: boolean }) => (<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill={on ? 'var(--sea)' : 'none'} stroke={on ? 'none' : 'var(--line)'} strokeWidth="2" /><path d="M13 24c0-7 4-11 13-11 0 8-4 12-11 12" fill={on ? 'var(--leaf-l)' : 'var(--track)'} /></svg>);
+
+// სკოლის შენობა ღამით: ყოველი სართული ერთი სფეროა, ფანჯრები გავლილი გაკვეთილების წილით ინთება
+export function School({ floors, size = 300, hi }: { floors: { id: string; color: string; pct: number; title: string }[]; size?: number; hi?: string }) {
+  const W = 8, fh = 26, top = 70, n = floors.length, H = top + n * fh + 46;
+  return <svg className="school" width={size} height={size * H / 300} viewBox={`0 0 300 ${H}`} role="img"
+    aria-label={'სკოლის შენობა: ' + floors.map(f => `${f.title} ${Math.round(f.pct * 100)} პროცენტი`).join(', ')}>
+    <circle cx="250" cy="28" r="14" fill="#ffe7b8" opacity=".9" /><circle cx="256" cy="24" r="12" fill="#1d1530" />
+    <path d="M40 70 150 22 260 70z" fill="#3a2952" stroke="#4e3a68" strokeWidth="2" />
+    <rect x="135" y="34" width="30" height="22" rx="4" fill="#2a1d3d" /><path d="M144 52v-8a6 6 0 0 1 12 0v8z" fill="#ffb547" />
+    <rect x="40" y={top} width="220" height={n * fh + 10} fill="#2f2245" stroke="#4e3a68" strokeWidth="2" />
+    {floors.map((f, r) => {
+      const y = top + (n - 1 - r) * fh + 8, lit = Math.round(f.pct * W);
+      return <g key={f.id}>
+        <rect x="46" y={y + 5} width="5" height="12" rx="2" fill={f.color} />
+        {Array.from({ length: W }, (_, c) => {
+          const on = c < lit, isNew = hi === f.id && c === lit - 1;
+          return <rect key={c} className={on ? 'win on' + (isNew ? ' new' : '') : 'win'} x={58 + c * 24.5} y={y + 4} width="16" height="14" rx="2"
+            fill={on ? '#ffcf85' : '#3d2b4a'} />;
+        })}
+      </g>;
+    })}
+    <rect x="132" y={top + n * fh + 10 - 30} width="36" height="30" rx="4" fill="#1d1530" stroke="#4e3a68" strokeWidth="2" />
+    <circle cx="150" cy={top + n * fh - 26} r="4" fill="#ffb547" className="win on" />
+    <rect x="20" y={top + n * fh + 10} width="260" height="6" rx="3" fill="#3a2952" />
+  </svg>;
+}

@@ -3,9 +3,10 @@ import type { AppState } from '../types';
 import { BADGES } from '../state';
 import { levelOf, questView } from '../fun';
 import { sfx } from '../sound';
-import { Tree } from './Icons';
+import { School } from './Icons';
+import { areaOfLesson, floorsOf } from '../path';
 
-export interface RewardData { gain: number; bonus: number; bonusLabel?: string; acc: number; xpBefore: number; badges: string[] }
+export interface RewardData { lesson?: string; gain: number; bonus: number; bonusLabel?: string; acc: number; xpBefore: number; badges: string[] }
 interface Props { data: RewardData; state: AppState; title: string; sub?: string; third?: { v: string; t: string; n?: string }; second?: { v: string; t: string; n?: string }; children?: React.ReactNode }
 
 const COLS = ['#7fd1ae', '#f2a65a', '#8fb4f0', '#f3c6dc', '#ffd76a'];
@@ -20,11 +21,11 @@ export default function Reward({ data, state, title, sub, second, third, childre
 
   return <div className="res reward">
     <div className="confetti" aria-hidden="true">{confetti.map((c, i) => <i key={i} className={c.r ? 'r' : ''} style={{ left: c.x + '%', background: c.c, animationDelay: c.d + 's' }} />)}</div>
-    <div className="rw-tree"><Tree done={Object.keys(state.done).length} size={170} /></div>
+    <div className="rw-tree"><School floors={floorsOf(state.profile!, state)} size={230} hi={data.lesson ? areaOfLesson(state.profile!, data.lesson) : undefined} /></div>
     <h2>{title}</h2>
     {sub && <p className="mut">{sub}</p>}
     <div className="rw-stats">
-      <div className="g"><span>ქულა</span><b>+{data.gain}</b>{data.bonus > 0 && <em>{data.bonusLabel ?? 'ბონუსი'} +{data.bonus}</em>}</div>
+      <div className="g"><span>შუქი</span><b>+{data.gain}</b>{data.bonus > 0 && <em>{data.bonusLabel ?? 'ბონუსი'} +{data.bonus}</em>}</div>
       {second ? <div className="b"><span>{second.t}</span><b>{second.v}</b>{second.n && <em>{second.n}</em>}</div>
         : <div className="b"><span>სიზუსტე</span><b>{data.acc}%</b>{data.acc === 100 && <em>უშეცდომოდ</em>}</div>}
       <div className="o"><span>{third?.t ?? 'სერია'}</span><b>{third?.v ?? state.streak}</b><em>{third?.n ?? 'დღე ზედიზედ'}</em></div>
@@ -35,7 +36,7 @@ export default function Reward({ data, state, title, sub, second, third, childre
     </div>; })}
     {up && <div className="rw-up" role="status"><b>ახალი დონე!</b> {after.title}</div>}
     <div className="rw-lvl">
-      <div className="rw-lvl-h"><b>{after.title}</b><span className="mut">{after.to === null ? 'უმაღლესი დონე' : `შემდეგ დონემდე ${after.left} ქულა`}</span></div>
+      <div className="rw-lvl-h"><b>{after.title}</b><span className="mut">{after.to === null ? 'უმაღლესი დონე' : `შემდეგ დონემდე ${after.left} შუქი`}</span></div>
       <div className="rw-bar" aria-hidden="true"><i style={{ ['--from' as any]: (up ? 0 : before.pct * 100) + '%', ['--to' as any]: after.pct * 100 + '%' }} /></div>
     </div>
     <div className="rw-q">

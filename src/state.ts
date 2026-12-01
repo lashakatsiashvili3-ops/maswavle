@@ -15,7 +15,12 @@ export function daily(s: AppState): AppState {
   const t = today(); let n = s;
   if (s.hDay !== t) n = { ...n, hearts: 5, hDay: t };
   if (s.tDay !== t) n = { ...n, tXp: 0, tDay: t };
-  if (s.last && s.last !== t && s.last !== yesterday() && s.streak) n = { ...n, streak: 0 };
+  if (s.last && s.last !== t && s.last !== yesterday() && s.streak) {
+    // სერიის დაცვა: ყოველი გამოტოვებული დღე ერთ დაცვას ხარჯავს
+    const missed = Math.round((new Date(t + 'T12:00:00').getTime() - new Date(s.last + 'T12:00:00').getTime()) / 864e5) - 1;
+    if ((s.frz ?? 0) >= missed) n = { ...n, frz: (s.frz ?? 0) - missed, last: yesterday() };
+    else n = { ...n, streak: 0 };
+  }
   return n;
 }
 
@@ -24,7 +29,7 @@ const readyModules = () => allModules().filter(m => m.lessons.some(l => hasConte
 
 export interface Badge { id: string; title: string; desc: string; color: string; test: (s: AppState) => boolean }
 export const BADGES: Badge[] = [
-  { id: 'first', title: 'პირველი ფოთოლი', desc: 'პირველი გაკვეთილი', color: '#4f9a6b', test: s => doneCount(s) >= 1 },
+  { id: 'first', title: 'პირველი ფანჯარა', desc: 'პირველი გაკვეთილი: სკოლაში პირველი ფანჯარა აინთო', color: '#4f9a6b', test: s => doneCount(s) >= 1 },
   { id: 'perfect', title: 'უშეცდომო', desc: 'გაკვეთილი შეცდომის გარეშე', color: '#2a7fb8', test: s => s.perfect >= 1 },
   { id: 's3', title: 'სამდღიანი სერია', desc: 'სამი დღე ზედიზედ', color: '#ff8a1f', test: s => s.best >= 3 },
   { id: 's7', title: 'კვირის სერია', desc: 'შვიდი დღე ზედიზედ', color: '#e0503b', test: s => s.best >= 7 },
@@ -33,7 +38,7 @@ export const BADGES: Badge[] = [
   { id: 'j3', title: 'რეფლექსიური პრაქტიკოსი', desc: 'სამი ჩანაწერი ჟურნალში', color: '#16877d', test: s => s.journal.length >= 3 },
   { id: 'tried', title: 'კლასში გამოცდილი', desc: 'სამი გამოწვევა გამოცდილი', color: '#d9822b', test: s => s.journal.filter(j => j.tried).length >= 3 },
   { id: 'reflect', title: 'ღრმა რეფლექსია', desc: 'ხუთი გამოცდილი გამოწვევა რეფლექსიით', color: '#1f5e3a', test: s => s.journal.filter(j => j.tried && j.ref.trim().length > 20).length >= 5 },
-  { id: 'xp200', title: 'ორასი ქულა', desc: 'ორასი ქულა', color: '#c49a12', test: s => s.xp >= 200 },
+  { id: 'xp200', title: 'ორასი შუქი', desc: 'სულ ორასი დაგროვებული შუქი', color: '#c49a12', test: s => s.xp >= 200 },
   { id: 'c5', title: 'რიტმში', desc: 'ხუთი სწორი პასუხი ზედიზედ', color: '#e08a2b', test: s => (s.cb ?? 0) >= 5 },
   { id: 'c10', title: 'ცეცხლოვანი სერია', desc: 'ათი სწორი პასუხი ზედიზედ', color: '#d0532b', test: s => (s.cb ?? 0) >= 10 },
   { id: 'r1', title: 'სწრაფი სტარტი', desc: 'პირველი სწრაფი რაუნდი', color: '#2a7fb8', test: s => (s.rn ?? 0) >= 1 },

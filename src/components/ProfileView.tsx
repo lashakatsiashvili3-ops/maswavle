@@ -4,7 +4,9 @@ import { readyCount, subjectById, SUBJECTS_ON, totalCount } from '../catalog';
 import { BADGES, earned } from '../state';
 import type { SyncStatus } from '../storage';
 import { Milestone } from './Icons';
-import { levelOf } from '../fun';
+import { balance, levelOf } from '../fun';
+import { floorsOf } from '../path';
+import { School } from './Icons';
 import { areasFor, expOf, RATINGS } from '../path';
 import AccountBox from './AccountBox';
 import type { Account, AccountInfo } from '../account';
@@ -31,19 +33,19 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
     ['mode', 'ბილიკის რეჟიმი', { both: 'ორივე ერთად', did: 'საგნის დიდაქტიკა', know: 'საგნობრივი ცოდნა' }[p.mode]],
     ['exp', 'სამუშაო გამოცდილება', expOf(p).title + ' · გზა „' + expOf(p).path + '“'],
     ['self', 'კომპეტენციის თვითშეფასება', areasFor(p).every(a => p.self[a.id]) ? 'შევსებულია' : 'შესავსებია'],
-    ['goal', 'დღის მიზანი', p.goal + ' ქულა'],
+    ['goal', 'დღის მიზანი', p.goal + ' შუქი'],
   ];
   const rows = rows0.filter(r => ['dir', 'exp', 'self', 'goal'].includes(r[0]) || (!special && SUBJECTS_ON && r[0] !== 'levels'));
 
   return <div>
     <h1 className="pg">ჩემი პროფილი</h1>
     {(() => { const L = levelOf(state.xp); return <div className="panel lvlp">
-      <div className="rw-lvl-h"><b>{L.title}</b><span className="mut small">{L.to === null ? 'უმაღლესი დონე' : `შემდეგ დონემდე ${L.left} ქულა`}</span></div>
+      <div className="rw-lvl-h"><b>{L.title}</b><span className="mut small">{L.to === null ? 'უმაღლესი დონე' : `შემდეგ დონემდე ${L.left} შუქი`}</span></div>
       <div className="rw-bar" aria-hidden="true"><i style={{ ['--from' as any]: '0%', ['--to' as any]: L.pct * 100 + '%' }} /></div>
     </div>; })()}
     <div className="grid">
-      <div className="tile"><b>{doneN}</b><span>ფოთოლი ზრდის ხეზე</span></div>
-      <div className="tile"><b>{state.xp}</b><span>ქულა სულ</span></div>
+      <div className="tile"><b>{doneN}</b><span>ანთებული ფანჯარა სკოლაში</span></div>
+      <div className="tile"><b>{balance(state)}</b><span>შუქი (სულ დაგროვებული: {state.xp})</span></div>
       <div className="tile"><b>{state.streak}</b><span>დღე ზედიზედ (საუკეთესო: {state.best})</span></div>
       <div className="tile"><b>{state.perfect}</b><span>უშეცდომო გაკვეთილი</span></div>
       <div className="tile"><b>{tried}</b><span>კლასში გამოცდილი გამოწვევა</span></div>
@@ -76,7 +78,7 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
         <p className="small mut">საგნობრივი ბილიკების სტრუქტურა მზადაა; გაკვეთილები ეტაპობრივად ემატება.</p></div></>}
 
     <h2 className="sec">კომპეტენციის პროფილი</h2>
-    <div className="panel">{areasFor(p).map(a => { const ids = [...a.a, ...a.b, ...a.c]; const d = ids.filter(i => state.done[i]).length;
+    <div className="panel"><div className="school-wrap"><School floors={floorsOf(p, state)} size={300} /><p className="small mut">შენი სკოლა: ყოველი სართული ერთი სფეროა. სფეროს გაკვეთილების გავლასთან ერთად მისი ფანჯრები ინთება.</p></div>{areasFor(p).map(a => { const ids = [...a.a, ...a.b, ...a.c]; const d = ids.filter(i => state.done[i]).length;
       return <div className="ur" key={a.id}><span><i className="dot" style={{ background: a.color }} aria-hidden="true" />{a.title}</span><span className="mut tr">{RATINGS.find(r => r[0] === p.self[a.id])?.[1] ?? 'შეუფასებელი'} · {d} / {ids.length}</span><div className="bar"><i style={{ width: (d / ids.length * 100) + '%' }} /></div></div>; })}</div>
 
     <h2 className="sec">ეტაპები ({e.length} / {BADGES.length})</h2>

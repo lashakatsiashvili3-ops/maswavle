@@ -433,3 +433,26 @@ h2.sec{font-size:20px;margin:32px 0 12px}
 .simcard.soon{background:var(--card)!important;color:var(--mut);opacity:1;border:1px dashed var(--line)}
 .simcard.soon .sc-f em{background:var(--track);color:var(--mut)}
 @media (max-width:860px){.brand .bn{display:inline!important}}
+/* შუქი */
+.lightbtn{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--sea-l);color:#ffcf85;border-radius:999px;padding:5px 12px;font-weight:700;min-height:36px}
+.lightbtn:hover{border-color:var(--sea)}
+.frz{display:flex;align-items:center;gap:4px;color:#9cc3ff;font-weight:700}
+.light{max-width:560px;width:100%;max-height:90vh;overflow:auto;display:grid;gap:14px}
+.light h3{font-size:18px;margin-top:6px}
+.lg-h{display:flex;align-items:center;gap:14px}.lg-h>div{flex:1;display:flex;flex-direction:column;line-height:1.1}.lg-h b{font-size:34px;color:#ffcf85;font-family:var(--serif)}
+.shop{display:grid;gap:10px}
+.si{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px}
+.si-i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#2a1d3d}.si-i.a{background:#ffcf85}.si-i.b{background:#9cc3ff}.si-i.c{background:#7fd1ae}.si-i.d{background:#f3c6dc}
+.si-t{display:grid;gap:2px}.si-t b{font-size:15px}.si-t span{font-size:13px;color:var(--mut);line-height:1.45}
+.si-p{font-weight:800;color:#ffcf85;white-space:nowrap}
+@media (max-width:520px){.si{grid-template-columns:auto minmax(0,1fr) auto}.si .btn,.si>span:last-child{grid-column:2/-1;justify-self:start}}
+.earn{list-style:none;margin:0;padding:0;display:grid;gap:6px}.earn li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}.earn b{color:#ffcf85;text-align:right}
+.opt.gone{opacity:.3;text-decoration:line-through}
+.simcard.ready{background:var(--card)!important;color:var(--ink);border:1.5px solid #ffb547;box-shadow:0 0 22px rgba(255,181,71,.25)}
+.simcard.ready .sc-f em{background:#ffb547;color:#2a1d3d}
+.school-wrap{display:grid;justify-items:center;gap:8px;margin-bottom:14px;text-align:center}
+.school{max-width:100%;height:auto}
+.school .win.on{filter:drop-shadow(0 0 4px rgba(255,207,133,.7))}
+.school .win.new{animation:winon 1.6s ease-out .4s both}
+@keyframes winon{0%{fill:#3d2b4a;filter:none}60%{fill:#fff3c4;filter:drop-shadow(0 0 12px #ffcf85)}100%{fill:#ffcf85}}
+.modal .panel.light{max-width:560px}

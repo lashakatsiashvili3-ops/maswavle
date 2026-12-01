@@ -73,7 +73,7 @@ export function ModePicker({ value, onChange }: { value: Mode; onChange: (m: Mod
 export function GoalPicker({ value, onChange }: { value: number; onChange: (g: number) => void }) {
   return <div className="choices row4">{GOALS.map(([g, t]) =>
     <button key={g} className={'choice' + (value === g ? ' on' : '')} aria-pressed={value === g} onClick={() => onChange(g)}>
-      <i className="radio" /><span className="ct"><b>{t}</b><span>{g} ქულა დღეში</span></span></button>)}</div>;
+      <i className="radio" /><span className="ct"><b>{t}</b><span>{g} შუქი დღეში</span></span></button>)}</div>;
 }
 
 export function ExpPicker({ value, onChange }: { value: Exp; onChange: (e: Exp) => void }) {

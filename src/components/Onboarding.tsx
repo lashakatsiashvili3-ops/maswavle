@@ -24,7 +24,7 @@ export default function Onboarding({ onDone, acc, account }: { onDone: (p: Profi
     { key: 'exp', t: 'რამდენი ხანია ასწავლი?', d: 'გამოცდილება განსაზღვრავს, რა სიღრმიდან დაიწყება შენი გზა.', ok: true, body: <ExpPicker value={p.exp} onChange={exp => set({ exp })} /> },
     { key: 'self', t: 'როგორ აფასებ საკუთარ კომპეტენციას?', d: 'შეაფასე თითოეული სფერო. სწორი ან არასწორი პასუხი არ არსებობს: შენი გზა სუსტ სფეროებს წინ წამოწევს და ძლიერებში ღრმა საკითხებით დაიწყება.', ok: rated(p), body: <SelfPicker p={p} set={set} /> },
     { key: 'path', t: 'შენი გზა: ' + expOf(p).path, d: 'საერთო პედაგოგიური ბირთვი, მორგებული შენს გამოცდილებასა და თვითშეფასებაზე. გზას ნებისმიერ დროს შეცვლი პროფილში.', ok: true, body: <PathSummary p={p} /> },
-    { key: 'goal', t: 'დღის მიზანი', d: 'ერთი გაკვეთილი დაახლოებით ათი ქულაა.', ok: true, body: <GoalPicker value={p.goal} onChange={goal => set({ goal })} /> },
+    { key: 'goal', t: 'დღის მიზანი', d: 'ერთი გაკვეთილი დაახლოებით ათ შუქს გაძლევს. შუქით სასწავლო წლის ახალ თავებს ანთებ, სერიას იცავ და ენერგიას აღიდგენ.', ok: true, body: <GoalPicker value={p.goal} onChange={goal => set({ goal })} /> },
   ];
   const steps = special ? all.filter(s => ['hello', 'dir', 'exp', 'self', 'path', 'goal'].includes(s.key)) : all.filter(s => ['hello', 'dir', 'exp', 'self', 'path', 'goal'].includes(s.key) || (SUBJECTS_ON && !['exp', 'self', 'path'].includes(s.key)));
   const s = steps[Math.min(step, steps.length - 1)];

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, Exercise, LessonContent } from '../types';
 import { Arrow, Close, Energy } from './Icons';
 import { earned, today, yesterday } from '../state';
-import { bump, comboBonus } from '../fun';
+import { balance, bump, comboBonus, COST, spend } from '../fun';
 import { sfx } from '../sound';
 import Reward from './Reward';
 import type { RewardData } from './Reward';
@@ -46,12 +46,13 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
   const [bad, setBad] = useState<number[] | null>(null);
   const [cls, setCls] = useState<Record<number, number>>({});
   const [text, setText] = useState('');
+  const [hid, setHid] = useState<number[]>([]);
   const footRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o; }; }, []);
   const x = queue[0];
   const hearts = state.hearts;
-  useEffect(() => { setSel(null); setAns([]); setML(null); setMatched([]); setCls({}); setText(''); }, [x?.key]);
+  useEffect(() => { setSel(null); setAns([]); setML(null); setMatched([]); setCls({}); setText(''); setHid([]); }, [x?.key]);
   useEffect(() => { if (phase === 'fb' || phase === 'done') footRef.current?.focus(); }, [phase]);
 
   const ready = useMemo(() => {
@@ -64,6 +65,17 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
     return false;
   }, [x, sel, ans, cls, text]);
 
+  // მინიშნება: ერთ არასწორ პასუხს გამორიცხავს
+  function hint() {
+    if (!x?.opts) return;
+    const bal = balance(state);
+    if (bal < COST.hint) { toast(`მინიშნებისთვის საჭიროა ${COST.hint} შუქი. ახლა გაქვს ${bal}.`); return; }
+    const wrong = x.opts.map((o, i) => ({ o, i })).filter(({ o, i }) => !o.ok && !hid.includes(i));
+    if (!wrong.length) return;
+    const k = wrong[Math.floor(Math.random() * wrong.length)].i;
+    setHid([...hid, k]); if (sel === k) setSel(null);
+    update(st => spend(st, COST.hint)); sfx.tick();
+  }
   function feedback(good: boolean, answer: string, open = false) {
     setLast({ ok: good, ans: answer, open }); setPhase('fb');
     if (good) {
@@ -112,7 +124,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
     };
     update(apply);
     const nb = earned(apply(state)).filter(b => !before.includes(b));
-    setResult({ gain, bonus, bonusLabel: "სერიის ბონუსი", acc: Math.round(total / (total + mis) * 100), xpBefore: state.xp, badges: nb });
+    setResult({ lesson: run.practice ? undefined : run.id ?? undefined, gain, bonus, bonusLabel: "სერიის ბონუსი", acc: Math.round(total / (total + mis) * 100), xpBefore: state.xp, badges: nb });
     setPhase('done');
   }
   function saveChallenge() {
@@ -176,7 +188,8 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
 
         {x.opts && <div className={'opts' + (s.k === 'tf' ? ' tfg' : '')}>{x.opts.map((o, i) => {
           const st = phase === 'fb' ? (o.ok ? ' right' : i === sel ? ' wrong' : '') : (i === sel ? ' sel' : '');
-          return <button key={i} className={'opt' + st} disabled={phase === 'fb'} aria-pressed={i === sel} onClick={() => setSel(i)}>
+          const gone = hid.includes(i) && phase !== 'fb';
+          return <button key={i} className={'opt' + st + (gone ? ' gone' : '')} disabled={phase === 'fb' || gone} aria-pressed={i === sel} onClick={() => setSel(i)}>
             <i className="radio" />
             <span>{s.k === 'two' && <b className="tlab">მასწავლებელი {i === 0 ? 'ა' : 'ბ'}</b>}{o.t}</span></button>;
         })}</div>}
@@ -220,7 +233,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
 
       {phase === 'done' && result && <Reward data={result} state={state}
         title={run.practice ? 'ვარჯიში დასრულდა!' : 'გაკვეთილი დასრულდა!'}
-        sub={run.practice ? 'ენერგიის ერთი ერთეული აღდგა.' : `„${run.title}“ · შენს ზრდის ხეს ახალი ფოთოლი დაემატა`}>
+        sub={run.practice ? 'ენერგიის ერთი ერთეული აღდგა.' : `„${run.title}“ · სკოლაში ახალი ფანჯარა აინთო`}>
         {!run.practice && run.content.ch && <div className="ch">
           <p className="eyebrow">კლასის გამოწვევა</p><p>{run.content.ch}</p>
           <textarea value={note} onChange={e => setNote(e.target.value)} placeholder="როგორ გამოიყენებ შენს კლასში? (არასავალდებულო)" aria-label="შენი გეგმა" />
@@ -240,7 +253,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
       {phase === 'card' && <><span /><button className="btn" ref={footRef} onClick={() => setPhase('ask')}>დავალებებზე გადასვლა <Arrow /></button></>}
       {phase === 'ask' && (s?.k === 'mt'
         ? <span className="mut small">აირჩიე ბარათი მარცხნივ და მისი წყვილი მარჯვნივ</span>
-        : <><span className="mut small hide-m">{x?.opts ? 'შეგიძლია გამოიყენო ციფრები და შეყვანის ღილაკი' : ''}</span><button className="btn" disabled={!ready} onClick={check}>{s?.k === 'open' ? 'ნიმუშთან შედარება' : 'შემოწმება'}</button></>)}
+        : <>{x?.opts && x.opts.length >= 3 && hid.length === 0 ? <button className="btn quiet sm hintbtn" onClick={hint}>მინიშნება · {COST.hint} შუქი</button> : <span className="mut small hide-m">{x?.opts ? 'შეგიძლია გამოიყენო ციფრები და შეყვანის ღილაკი' : ''}</span>}<button className="btn" disabled={!ready} onClick={check}>{s?.k === 'open' ? 'ნიმუშთან შედარება' : 'შემოწმება'}</button></>)}
       {phase === 'fb' && <><span /><button className="btn" ref={footRef} onClick={next}>გაგრძელება <Arrow /></button></>}
       {phase === 'done' && (!run.practice && run.content.ch
         ? <><button className="btn quiet" onClick={onClose}>გამოტოვება</button><button className="btn" ref={footRef} onClick={saveChallenge}>ჟურნალში შენახვა</button></>

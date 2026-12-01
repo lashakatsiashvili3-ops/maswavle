@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AppState } from '../types';
-import { Close, Tree } from './Icons';
+import { Close, LeafMark } from './Icons';
 
 interface Props { state: AppState; update: (f: (s: AppState) => AppState) => void; toast: (m: string) => void }
 
@@ -15,7 +15,7 @@ export default function Journal({ state, update, toast }: Props) {
   return <div>
     <h1 className="pg">კლასის გამოწვევების ჟურნალი</h1>
     <p className="mut lead">აქ ინახება გაკვეთილების ბოლოს მიღებული პრაქტიკული გამოწვევები. მონიშნე, როცა კლასში გამოცდი, და ჩაწერე, როგორ წარიმართა.</p>
-    {!j.length ? <div className="panel empty"><Tree done={3} size={160} /><h3>ჟურნალი ჯერ ცარიელია</h3>
+    {!j.length ? <div className="panel empty"><LeafMark size={72} /><h3>ჟურნალი ჯერ ცარიელია</h3>
       <p className="mut">გაკვეთილის ბოლოს მიიღებ პრაქტიკულ გამოწვევას კლასისთვის. შეინახე ის აქ, მონიშნე, როცა გამოცდი, და ჩაწერე, როგორ წარიმართა.</p></div>
       : <>
         <div className="row between"><span className="mut">{j.length} ჩანაწერი, აქედან {j.filter(e => e.tried).length} გამოცდილი კლასში</span><button className="btn quiet sm" onClick={copy}>ჟურნალის კოპირება</button></div>

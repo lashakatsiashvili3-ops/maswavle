@@ -57,3 +57,8 @@ export function bump(s: AppState, id: QuestId, v: number, mode: 'add' | 'max' = 
   const nv = mode === 'add' ? cur + v : Math.max(cur, v);
   return nv === cur && s.q === q ? s : { ...s, q: { ...q, p: { ...q.p, [id]: nv } } };
 }
+
+// შუქი: დაგროვებული (xp) ზრდის დონეს, ბალანსი კი იხარჯება
+export const COST = { chapter: 40, freeze: 50, energy: 20, hint: 5 } as const;
+export const balance = (s: AppState) => s.xp - (s.spent ?? 0);
+export const spend = (s: AppState, n: number): AppState => ({ ...s, spent: (s.spent ?? 0) + n });

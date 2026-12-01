@@ -21,6 +21,8 @@ import type { RoundCard } from './components/Round';
 import { buildPath } from './path';
 import { GIFT, questState, questView } from './fun';
 import { sfx } from './sound';
+import Light from './components/Light';
+import { balance } from './fun';
 import { BookIcon, DaysIcon, Energy, HomeIcon, LeafIcon, LeafMark, UserIcon } from './components/Icons';
 
 type View = 'path' | 'journal' | 'profile';
@@ -33,6 +35,7 @@ export default function App() {
   const [view, setView] = useState<View>(viewFromHash);
   const [run, setRun] = useState<LessonRun | null>(null);
   const [round, setRound] = useState<RoundCard[] | null>(null);
+  const [light, setLight] = useState(false);
   const [sim, setSim] = useState<{ s: SimT; color: string } | null>(null);
   const [subject, setSubject] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
@@ -96,7 +99,7 @@ export default function App() {
     if (!qv.all || qv.got) return;
     sfx.gift();
     update(s => ({ ...s, xp: s.xp + GIFT, tXp: s.tXp + GIFT, gifts: (s.gifts ?? 0) + 1, q: { ...questState(s), got: true } }));
-    toast(`საჩუქარი გაიხსნა: ${GIFT} ქულა`);
+    toast(`საჩუქარი გაიხსნა: ${GIFT} შუქი`);
   };
   const reset = () => { clearLocal(); const f = freshState(); setState(f); cloud.current?.save(f); account.current?.save(f); go('path'); toast('პროგრესი განულდა'); };
 
@@ -106,20 +109,22 @@ export default function App() {
         <div className="brand"><LeafMark /><span className="bn">მასწავლე</span>{p.direction === 'special' && <em className="tag">სპეციალური მასწავლებელი</em>}</div>
         <nav className="tabs" aria-label="მთავარი მენიუ">{NAV.map(([v, t, Ic]) => <button key={v} className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}><Ic /><span>{t}</span></button>)}</nav>
         <div className="stats-top">
-          <span title="ქულა სულ"><LeafIcon /> {state.xp}</span>
+          <button className="lightbtn" onClick={() => setLight(true)} aria-label={`შუქი: ${balance(state)}. რისთვის მჭირდება?`}><LeafIcon /> {balance(state)}</button>
+          {(state.frz ?? 0) > 0 && <span title="სერიის დაცვა" className="frz"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6z" /></svg>{state.frz}</span>}
           <span title="დღე ზედიზედ"><DaysIcon /> {state.streak}</span>
           <Energy n={state.hearts} />
         </div>
       </div>
     </header>
     <main>
-      {view === 'path' && <PathView key={p.direction} state={state} subjectId={subj} setSubject={setSubject} openLesson={openLesson} practice={practice} quick={quick} openGift={openGift} openSim={(s, color) => setSim({ s, color })} toast={toast} goProfile={() => go('profile')} />}
+      {view === 'path' && <PathView key={p.direction} state={state} subjectId={subj} setSubject={setSubject} openLesson={openLesson} practice={practice} quick={quick} openGift={openGift} openSim={(s, color) => setSim({ s, color })} update={update} toast={toast} goProfile={() => go('profile')} />}
       {view === 'journal' && <Journal state={state} update={update} toast={toast} />}
       {view === 'profile' && <ProfileView state={state} update={update} sync={sync} acc={acc} account={account.current} reset={reset} toast={toast} />}
-      <p className="foot"><span className="tagline">დამეხმარე · მასწავლე · გამაძლიერე</span><br />მასწავლე · eachteach · ვერსია 0.7 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
+      <p className="foot"><span className="tagline">დამეხმარე · მასწავლე · გამაძლიერე</span><br />მასწავლე · eachteach · ვერსია 0.8 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
     </main>
     <nav className="bottom" aria-label="მენიუ">{NAV.map(([v, t, Ic]) => <button key={v} className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}><Ic /><span>{t}</span></button>)}</nav>
     {run && <Lesson key={run.id ?? 'practice'} run={run} state={state} update={update} onClose={() => setRun(null)} toast={toast} />}
+    {light && <Light state={state} update={update} toast={toast} onClose={() => setLight(false)} />}
     {sim && <Sim key={sim.s.id} sim={sim.s} color={sim.color} state={state} update={update} onClose={() => setSim(null)} />}
     {round && <Round cards={round} state={state} update={update} onClose={() => setRound(null)} />}
     <div className={'toast' + (msg ? ' show' : '')} role="status">{msg}</div>

@@ -6,11 +6,12 @@ import { buildPath, expOf, LVL_NAMES, rated, story } from '../path';
 import type { Chapter } from '../path';
 import type { Sim } from '../content/sims';
 import type { PathItem } from '../path';
-import { questView, GIFT, levelOf } from '../fun';
+import { questView, GIFT, levelOf, balance, COST, spend } from '../fun';
+import { sfx } from '../sound';
 import type { Quest } from '../fun';
 import { Arrow, CheckSm, ClockSm, Close, LockSm, PlaySm } from './Icons';
 
-interface Props { state: AppState; subjectId: string | null; setSubject: (id: string) => void; openLesson: (m: Module, l: LessonRef) => void; practice: () => void; quick: () => void; openGift: () => void; openSim: (s: Sim, color: string) => void; toast: (m: string) => void; goProfile: () => void }
+interface Props { state: AppState; subjectId: string | null; setSubject: (id: string) => void; openLesson: (m: Module, l: LessonRef) => void; practice: () => void; quick: () => void; openGift: () => void; openSim: (s: Sim, color: string) => void; update: (f: (s: AppState) => AppState) => void; toast: (m: string) => void; goProfile: () => void }
 const mins = (id: string) => { const n = LESSONS[id]?.ex.length ?? 5; return Math.max(4, Math.round(n * 1.4)); };
 
 type Stop = { kind: 'lesson'; it: PathItem; done: boolean } | { kind: 'sim'; ch: Chapter; done: boolean };
@@ -26,7 +27,7 @@ function stopsOf(path: PathItem[], chapters: Chapter[], st: AppState): Stop[] {
   return out;
 }
 
-export default function PathView({ state, openLesson, practice, quick, openGift, openSim, toast, goProfile }: Props) {
+export default function PathView({ state, openLesson, practice, quick, openGift, openSim, update, toast, goProfile }: Props) {
   const p = state.profile!;
   const path = useMemo(() => buildPath(p), [p]);
   const chapters = story(p, state);
@@ -38,7 +39,17 @@ export default function PathView({ state, openLesson, practice, quick, openGift,
   const [all, setAll] = useState(false);
   const go = (x: Stop) => {
     if (x.kind === 'lesson') { hasContent(x.it.id) ? openLesson(x.it.m, x.it.l) : toast('ეს გაკვეთილი მზადდება'); }
-    else if (x.ch.open || x.done) openSim(x.ch.sim, x.ch.area.color); else toast('ეს სცენა წინა თავის დასრულების შემდეგ გაიხსნება');
+    else openChapter(x.ch);
+  };
+  // თავის გახსნა: ღიაა — იწყება; მზადაა — შუქით ინთება; სხვა შემთხვევაში წინა თავი უნდა დასრულდეს
+  const openChapter = (c: Chapter) => {
+    if (c.open) { openSim(c.sim, c.area.color); return; }
+    if (!c.ready) { toast('ეს თავი წინა თავის დასრულების შემდეგ გაიხსნება'); return; }
+    const bal = balance(state);
+    if (bal < COST.chapter) { toast(`ფარნის ასანთებად საჭიროა ${COST.chapter} შუქი. ახლა გაქვს ${bal}.`); return; }
+    sfx.gift(); update(s => ({ ...spend(s, COST.chapter), story: { ...(s.story || {}), [c.sim.id]: 1 } }));
+    toast(`ფარანი აინთო: თავი ${c.n} გაიხსნა`);
+    openSim(c.sim, c.area.color);
   };
   const say = !cur ? 'მთელი გზა გაიარე! გაიმეორე ვარჯიშით ან სწრაფი რაუნდით და ნებისმიერი სცენა თავიდან სცადე.'
     : cur.kind === 'sim' ? cur.ch.sim.hook
@@ -58,17 +69,17 @@ export default function PathView({ state, openLesson, practice, quick, openGift,
       <div className="sh-talk"><Mentor /><div><b>მენტორი მასწავლებელი</b><p>{say}</p></div></div>
       {cur ? <button className="btn wide" onClick={() => go(cur)}>{cur.kind === 'sim' ? 'სცენის დაწყება' : 'გზის გაგრძელება'} <Arrow /></button>
         : <button className="btn wide" onClick={quick}>სწრაფი რაუნდი <Arrow /></button>}
-      <div className="sh-row"><span>დღის მიზანი: {state.tXp} / {p.goal} ქულა</span><span>გზა: {doneIn} / {path.length} გაკვეთილი</span></div>
+      <div className="sh-row"><span>დღის მიზანი: {state.tXp} / {p.goal} შუქი</span><span>გზა: {doneIn} / {path.length} გაკვეთილი</span></div>
       <div className="sh-acts"><button onClick={practice}>ვარჯიში</button><button onClick={quick}>სწრაფი რაუნდი</button></div>
     </section>
 
     <Quests state={state} openGift={openGift} />
 
     <h2 className="sec">კლასის სიმულაციები</h2>
-    <div className="sims">{chapters.map(c => <button key={c.sim.id} className={'simcard' + (c.open ? '' : ' soon')} style={{ background: c.area.color }} onClick={() => c.open ? openSim(c.sim, c.area.color) : toast('ეს სცენა წინა თავის დასრულების შემდეგ გაიხსნება')}>
+    <div className="sims">{chapters.map(c => <button key={c.sim.id} className={'simcard' + (c.open ? '' : c.ready ? ' ready' : ' soon')} style={{ background: c.area.color }} onClick={() => openChapter(c)}>
       <span className="sc-k">თავი {c.n} · {c.area.title}</span>
       <span className="sc-t">{c.sim.title}</span>
-      <span className="sc-f"><span>{c.sim.place}</span><em>{c.done ? '★'.repeat(stars(state.sims![c.sim.id].score)) : c.open ? 'ახალი' : <LockSm />}</em></span>
+      <span className="sc-f"><span>{c.sim.place}</span><em>{c.done ? '★'.repeat(stars(state.sims![c.sim.id].score)) : c.open ? 'ახალი' : c.ready ? `ანთება · ${COST.chapter} შუქი` : <LockSm />}</em></span>
     </button>)}</div>
 
     <div className="allhead"><h2 className="sec">ყველა გაკვეთილი</h2><button className="btn quiet sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'დამალვა' : 'ჩვენება'}</button></div>
@@ -95,8 +106,9 @@ function NightPath({ stops, ci, go }: { stops: Stop[]; ci: number; go: (x: Stop)
     {win.map((x, i) => {
       const q = pos[i], isCur = from + i === ci, st = x.done ? 'done' : isCur ? 'cur' : 'next';
       const lock = x.kind === 'sim' && !x.ch.open && !x.done;
+      const ready = x.kind === 'sim' && x.ch.ready;
       const title = x.kind === 'lesson' ? x.it.l.title : 'სიმულაცია: ' + x.ch.sim.title;
-      const sub = isCur ? 'შენ აქ ხარ' : x.done ? 'გავლილია' : x.kind === 'lesson' ? x.it.area.title : `თავი ${x.ch.n}`;
+      const sub = isCur ? (ready ? `ფარნის ანთება · ${COST.chapter} შუქი` : 'შენ აქ ხარ') : x.done ? 'გავლილია' : x.kind === 'lesson' ? x.it.area.title : `თავი ${x.ch.n}`;
       return <div key={i}>
         <button className={`nd ${st}${x.kind === 'sim' ? ' sim' : ''}${lock ? ' lock' : ''}`} style={{ left: q.x + '%', top: q.y }} aria-label={`${title} · ${sub}`} onClick={() => go(x)}>
           {x.done ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
@@ -162,7 +174,7 @@ const QBG = ['#d9f2e6', '#fde7d4', '#dceafe'], QC = ['#4fb88d', '#f2a65a', '#6f9
 // დონე: სახელი და ზოლი
 function LevelLine({ xp }: { xp: number }) {
   const L = levelOf(xp);
-  return <div className="lvline"><b>{L.title}</b><div className="pbar" aria-hidden="true"><i style={{ width: L.pct * 100 + '%' }} /></div><span className="mut small">{L.to === null ? 'უმაღლესი დონე' : `შემდეგ დონემდე ${L.left} ქულა`}</span></div>;
+  return <div className="lvline"><b>{L.title}</b><div className="pbar" aria-hidden="true"><i style={{ width: L.pct * 100 + '%' }} /></div><span className="mut small">{L.to === null ? 'უმაღლესი დონე' : `შემდეგ დონემდე ${L.left} შუქი`}</span></div>;
 }
 
 // დღის სამი ამოცანა და საჩუქარი
@@ -176,7 +188,7 @@ function Quests({ state, openGift }: { state: AppState; openGift: () => void }) 
       <span className="qn">{q.v} / {q.target}</span>
     </div>)}
     {qv.got ? <p className="qgift done">საჩუქარი გახსნილია. ხვალ ახალი ამოცანები დაგხვდება.</p>
-      : qv.all ? <button className="btn mint qgift-btn" onClick={openGift}><GiftIcon /> საჩუქრის გახსნა: {GIFT} ქულა</button>
+      : qv.all ? <button className="btn mint qgift-btn" onClick={openGift}><GiftIcon /> საჩუქრის გახსნა: {GIFT} შუქი</button>
       : <p className="qgift"><GiftIcon /> სამივეს შესრულებაზე საჩუქრის ყუთი გაიხსნება</p>}
   </section>;
 }
