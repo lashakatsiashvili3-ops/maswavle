@@ -138,7 +138,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
     <header className="lt">
       <button className="btn quiet sm" onClick={() => (phase === 'done' || phase === 'nohearts') ? onClose() : setConfirmClose(true)}><Close size={18} /> გასვლა</button>
       <div className="lt-mid">
-        <span className="lt-title">{run.title}</span>
+        <span className="lt-title">{run.title}{run.content.draft && <span className="draft" title="ეს გაკვეთილი ექსპერტის შემოწმებას ელოდება">სამუშაო ვერსია</span>}</span>
         <div className="thin" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: progress + '%' }} /></div>
       </div>
       {run.practice ? <span className="small mut">ვარჯიში</span> : <Energy n={hearts} />}

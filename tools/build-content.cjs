@@ -7,6 +7,7 @@ const proto = require('./proto.json');
 const core1 = require('./core1.cjs');
 const civics = require('./civics.cjs');
 const special = require('./special.cjs');
+const core2 = require('./core2.cjs');
 
 const SUBJECT_IDS = ['ka','ka2','math','foreign','science','physics','chemistry','biology','geography','history','civics','primary-social','art','music','pe','ict','chess'];
 const ROLE_IDS = ['primary','special','mentor'];
@@ -38,12 +39,27 @@ proto.forEach((u, ui) => u.ls.forEach((l, li) => {
   const id = MAP[`${ui}-${li}`]; if (!id) throw new Error('unmapped ' + ui + li);
   lessons[id] = { ex: l.ex, ch: l.ch };
 }));
-[core1, civics, special.lessons].forEach(f => Object.entries(f).forEach(([id, l]) => lessons[id] = l));
+[core1, core2, civics, special.lessons].forEach(f => Object.entries(f).forEach(([id, l]) => lessons[id] = l));
 // სპეციალური მასწავლებლის მიმართულება
 const specialCat = { tracks: special.tracks.map(t => ({ id: t.id, label: t.label, title: t.title, modules: t.modules.map((m, j) => ({ id: `${t.id}-${j+1}`, title: m[0], lessons: m[1].map((x, k) => ({ id: `${t.id}-${j+1}-${k+1}`, title: x })) })) })) };
 
 const all = [...coreMods, ...subjects.flatMap(s => [...s.did, ...s.know]), ...roles.flatMap(r => r.modules), ...specialCat.tracks.flatMap(t => t.modules)].flatMap(m => m.lessons.map(l => l.id));
 Object.keys(lessons).forEach(id => { if (!all.includes(id)) throw new Error('lesson without slot ' + id); });
+
+// სტატუსი: ყველა გაკვეთილი სამუშაო ვერსიაა, სანამ მისი id tools/approved.json-ში არ ჩაიწერება
+const approved = new Set(require('./approved.json'));
+Object.keys(lessons).forEach(id => { lessons[id].draft = !approved.has(id); });
+
+// შინაარსის მდგომარეობის ანგარიში
+const report = [];
+const line = (name, mods) => { const ids = mods.flatMap(m => m.lessons.map(l => l.id)); const r = ids.filter(i => lessons[i]); const a = r.filter(i => approved.has(i));
+  report.push(`| ${name} | ${ids.length} | ${r.length} | ${a.length} |`); return [ids.length, r.length, a.length]; };
+let T = [0, 0, 0]; const add = v => { T = T.map((x, i) => x + v[i]); };
+add(line('საერთო პედაგოგიური ბირთვი', coreMods));
+subjects.forEach(s => { add(line(s.name + ' — დიდაქტიკა', s.did)); add(line(s.name + ' — საგნობრივი ცოდნა', s.know)); });
+roles.filter(r => r.id !== 'special').forEach(r => add(line('როლი: ' + r.title, r.modules)));
+specialCat.tracks.forEach(t => add(line('სპეციალური მასწავლებელი — ' + t.label, t.modules)));
+fs.writeFileSync(path.join(__dirname, '..', 'CONTENT_STATUS.md'), `# შინაარსის მდგომარეობა\n\nავტომატურად გენერირდება: \`node tools/build-content.cjs\`\n\n| ბილიკი | გაკვეთილის ადგილი | დაწერილი | ექსპერტის მიერ დამტკიცებული |\n|---|---:|---:|---:|\n${report.join('\n')}\n| **სულ** | **${T[0]}** | **${T[1]}** | **${T[2]}** |\n`);
 
 const out = path.join(__dirname, '..', 'src', 'content');
 fs.writeFileSync(path.join(out, 'catalog.json'), JSON.stringify({ version: 1, core: { id: 'core', title: 'საერთო პედაგოგიური ბირთვი', modules: coreMods }, subjects, roles: roles.filter(r => r.id !== 'special'), special: specialCat }, null, 1));

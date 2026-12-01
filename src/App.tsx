@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppState, LessonRef, Module, Profile } from './types';
 import { CloudSync, clearLocal, loadLocal, saveLocal } from './storage';
 import type { SyncStatus } from './storage';
+import { Account } from './account';
+import type { AccountInfo } from './account';
+import { accountsEnabled } from './config';
 import { daily, freshState, migrate } from './state';
 import { LESSONS } from './catalog';
 import Onboarding from './components/Onboarding';
@@ -25,14 +28,22 @@ export default function App() {
   const [msg, setMsg] = useState('');
   const [sync, setSync] = useState<SyncStatus>('local');
   const cloud = useRef<CloudSync | null>(null);
+  const account = useRef<Account | null>(null);
+  const [acc, setAcc] = useState<AccountInfo>({ status: 'off', email: null });
+  const stateRef = useRef(state); stateRef.current = state;
   const timer = useRef<number | undefined>(undefined);
 
   const toast = useCallback((m: string) => { setMsg(m); clearTimeout(timer.current); timer.current = window.setTimeout(() => setMsg(''), 2600); }, []);
   const update = useCallback((f: (s: AppState) => AppState) => {
-    setState(s => { const n = { ...f(s), updatedAt: Date.now() }; saveLocal(n); cloud.current?.save(n); return n; });
+    setState(s => { const n = { ...f(s), updatedAt: Date.now() }; saveLocal(n); cloud.current?.save(n); account.current?.save(n); return n; });
   }, []);
 
   useEffect(() => {
+    if (accountsEnabled()) {
+      const a = new Account(setAcc, remote => { const n = daily(migrate(remote)); saveLocal(n); setState(n); });
+      account.current = a; a.init(() => stateRef.current);
+      return;
+    }
     const c = new CloudSync(setSync); cloud.current = c;
     c.connect().then(remote => {
       setState(local => {
@@ -47,7 +58,7 @@ export default function App() {
 
   const p = state.profile;
   const subj = subject && p?.subjects.includes(subject) ? subject : p?.main ?? null;
-  if (!p) return <Onboarding onDone={(prof: Profile) => update(s => ({ ...s, profile: prof }))} />;
+  if (!p) return <Onboarding acc={acc} account={account.current} onDone={(prof: Profile) => update(s => ({ ...s, profile: prof }))} />;
 
   const openLesson = (_m: Module, l: LessonRef) => {
     const content = LESSONS[l.id]; if (!content) return;
@@ -59,7 +70,7 @@ export default function App() {
     if (!pool.length) { toast('ვარჯიში გაიხსნება პირველი გაკვეთილის შემდეგ'); return; }
     setRun({ id: null, title: 'ვარჯიში', content: { ex: shuffle(pool).slice(0, 6) }, practice: true });
   };
-  const reset = () => { clearLocal(); const f = freshState(); setState(f); cloud.current?.save(f); go('path'); toast('პროგრესი განულდა'); };
+  const reset = () => { clearLocal(); const f = freshState(); setState(f); cloud.current?.save(f); account.current?.save(f); go('path'); toast('პროგრესი განულდა'); };
 
   return <div className="app">
     <header className="top">
@@ -76,8 +87,8 @@ export default function App() {
     <main>
       {view === 'path' && <PathView key={p.direction + (subj ?? '')} state={state} subjectId={subj} setSubject={setSubject} openLesson={openLesson} practice={practice} toast={toast} />}
       {view === 'journal' && <Journal state={state} update={update} toast={toast} />}
-      {view === 'profile' && <ProfileView state={state} update={update} sync={sync} reset={reset} toast={toast} />}
-      <p className="foot">ზრდის ბილიკი · ვერსია 0.3 · {sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
+      {view === 'profile' && <ProfileView state={state} update={update} sync={sync} acc={acc} account={account.current} reset={reset} toast={toast} />}
+      <p className="foot">ზრდის ბილიკი · ვერსია 0.4 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
     </main>
     <nav className="bottom" aria-label="მენიუ">{NAV.map(([v, t, Ic]) => <button key={v} className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}><Ic /><span>{t}</span></button>)}</nav>
     {run && <Lesson key={run.id ?? 'practice'} run={run} state={state} update={update} onClose={() => setRun(null)} toast={toast} />}

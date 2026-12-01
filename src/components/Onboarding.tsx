@@ -3,8 +3,11 @@ import type { Profile } from '../types';
 import { subjectById } from '../catalog';
 import { DirectionPicker, GoalPicker, LevelPicker, ModePicker, RolePicker, SubjectPicker } from './Settings';
 import { LeafMark, Tree } from './Icons';
+import AccountBox from './AccountBox';
+import type { Account, AccountInfo } from '../account';
 
-export default function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
+export default function Onboarding({ onDone, acc, account }: { onDone: (p: Profile) => void; acc: AccountInfo; account: Account | null }) {
+  const [login, setLogin] = useState(false);
   const [step, setStep] = useState(0);
   const [p, setP] = useState<Profile>({ direction: 'general', role: 'subject', subjects: [], main: null, levels: [], mode: 'both', goal: 20, unlockAll: false });
   const set = (x: Partial<Profile>) => setP(o => ({ ...o, ...x }));
@@ -36,6 +39,9 @@ export default function Onboarding({ onDone }: { onDone: (p: Profile) => void })
       {step > 0 && <div className="ob-prog" aria-hidden="true"><i style={{ width: (step / (steps.length - 1) * 100) + '%' }} /></div>}
       <h1>{s.t}</h1><p className="mut lead">{s.d}</p>
       {s.body}
+      {step === 0 && acc.status !== 'off' && <div className="ob-login">
+        {login || acc.email ? <AccountBox acc={acc} account={account} compact /> : <button className="linkbtn" onClick={() => setLogin(true)}>უკვე გაქვს ანგარიში? შესვლა</button>}
+      </div>}
       <div className="ob-foot">
         {step > 0 ? <button className="btn quiet" onClick={() => setStep(step - 1)}>უკან</button> : <span />}
         <button className="btn" disabled={!s.ok} onClick={next}>{step === 0 ? 'დავიწყოთ' : step === steps.length - 1 ? 'ბილიკის შექმნა' : 'გაგრძელება'}</button>

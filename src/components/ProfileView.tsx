@@ -4,12 +4,14 @@ import { readyCount, subjectById, totalCount } from '../catalog';
 import { BADGES, earned } from '../state';
 import type { SyncStatus } from '../storage';
 import { Milestone } from './Icons';
+import AccountBox from './AccountBox';
+import type { Account, AccountInfo } from '../account';
 import { DIRECTIONS, DirectionPicker, GoalPicker, LevelPicker, ModePicker, ROLES, RolePicker, SubjectPicker } from './Settings';
 
-interface Props { state: AppState; update: (f: (s: AppState) => AppState) => void; sync: SyncStatus; reset: () => void; toast: (m: string) => void }
+interface Props { state: AppState; update: (f: (s: AppState) => AppState) => void; sync: SyncStatus; acc: AccountInfo; account: Account | null; reset: () => void; toast: (m: string) => void }
 const SYNC: Record<SyncStatus, string> = { local: 'პროგრესი ინახება ამ მოწყობილობაზე', connecting: 'ღრუბელთან დაკავშირება…', cloud: 'პროგრესი სინქრონიზებულია ღრუბელთან', error: 'სინქრონიზაცია ვერ მოხერხდა; პროგრესი ინახება ამ მოწყობილობაზე' };
 
-export default function ProfileView({ state, update, sync, reset, toast }: Props) {
+export default function ProfileView({ state, update, sync, acc, account, reset, toast }: Props) {
   const p = state.profile!;
   const [edit, setEdit] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -63,8 +65,11 @@ export default function ProfileView({ state, update, sync, reset, toast }: Props
     <h2 className="sec">ეტაპები ({e.length} / {BADGES.length})</h2>
     <div className="badges">{BADGES.map(b => <div key={b.id} className={'bd' + (e.includes(b.id) ? '' : ' no')}><Milestone on={e.includes(b.id)} /><div><b>{b.title}</b><span>{b.desc}</span></div></div>)}</div>
 
+    <h2 className="sec">ანგარიში</h2>
+    <div className="panel"><AccountBox acc={acc} account={account} /></div>
+
     <h2 className="sec">მონაცემები</h2>
-    <div className="panel"><p>{SYNC[sync]}</p>
+    <div className="panel"><p>{acc.status === 'off' ? SYNC[sync] : acc.email ? 'პროგრესი ინახება ანგარიშში და ამ მოწყობილობაზე.' : SYNC.local}</p>
       <button className="btn quiet sm" onClick={() => setConfirm(true)}>პროგრესის განულება</button></div>
 
     {confirm && <div className="modal" onClick={ev => { if (ev.target === ev.currentTarget) setConfirm(false); }}><div className="panel">

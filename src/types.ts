@@ -18,7 +18,7 @@ export type Exercise =
   | { k: 'err'; q: string; ctx: string; lines: string[]; a: number; e: string }
   | { k: 'open'; q: string; model: string; check: string[]; e: string };
 
-export interface LessonContent { goal?: string; std?: string; card?: string; ex: Exercise[]; ch?: string; src?: string }
+export interface LessonContent { draft?: boolean; goal?: string; std?: string; card?: string; ex: Exercise[]; ch?: string; src?: string }
 
 export interface Profile { direction: Direction; role: Role; subjects: string[]; main: string | null; levels: Level[]; mode: Mode; goal: number; unlockAll: boolean }
 export interface JournalEntry { id: number; lesson: string; lt: string; ch: string; note: string; date: string; tried: boolean; ref: string }
