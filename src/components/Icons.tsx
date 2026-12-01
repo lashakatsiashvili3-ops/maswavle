@@ -2,11 +2,11 @@
 type P = { size?: number };
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
-export const LeafMark = ({ size = 28 }: P) => (
+export const LeafMark = ({ size = 30 }: P) => (
   <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-    <circle cx="16" cy="16" r="15" fill="var(--sea)" />
-    <path d="M10 22c0-7 5-12 13-12 0 8-5 13-12 13" fill="var(--leaf-l)" />
-    <path d="M10 23c3-4 6-7 10-9" stroke="var(--sea)" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+    <circle cx="16" cy="16" r="15" fill="#ffb547" />
+    <path d="M12 7h8M16 7v2M11 9h10l1.4 3.5v9a3 3 0 0 1-3 3h-6.8a3 3 0 0 1-3-3v-9z" fill="#2a1d3d" />
+    <path d="M16 13.5c2 2 2 4.4 0 6.5-2-2.1-2-4.5 0-6.5z" fill="#ffcf85" />
   </svg>);
 
 export const LeafIcon = ({ size = 18 }: P) => (

@@ -3,7 +3,7 @@ import type { Profile } from '../types';
 import { SUBJECTS_ON, subjectById } from '../catalog';
 import { DirectionPicker, ExpPicker, GoalPicker, LevelPicker, ModePicker, RolePicker, SelfPicker, SubjectPicker } from './Settings';
 import { areasFor, buildPath, expOf, LVL_NAMES, rated } from '../path';
-import { LeafMark, Tree } from './Icons';
+import { LeafMark } from './Icons';
 import AccountBox from './AccountBox';
 import type { Account, AccountInfo } from '../account';
 
@@ -15,7 +15,7 @@ export default function Onboarding({ onDone, acc, account }: { onDone: (p: Profi
   const special = p.direction === 'special';
 
   const all = [
-    { key: 'hello', t: 'ყოველდღე ცოტა, მაგრამ რეგულარულად', d: 'ხუთიდან ათ წუთამდე: ერთი პროფესიული იდეა, მოკლე დავალებები და ერთი პრაქტიკული ნაბიჯი შენი კლასისთვის. ყოველი გავლილი გაკვეთილი შენს ზრდის ხეს ერთ ფოთოლს მატებს.', ok: true, body: <div className="ob-art"><Tree done={18} size={260} /></div> },
+    { key: 'hello', t: 'დამეხმარე · მასწავლე · გამაძლიერე', d: 'მასწავლე მასწავლებლის მეგზურია. ყოველდღე ხუთიდან ათ წუთამდე: ერთი პროფესიული იდეა, მოკლე დავალებები, კლასის სიმულაციები და ერთი პრაქტიკული ნაბიჯი შენი კლასისთვის.', ok: true, body: <div className="trio">{['დამეხმარე', 'მასწავლე', 'გამაძლიერე'].map((w, i) => <div key={w} className={'tri' + (i === 1 ? ' on' : '')} style={{ animationDelay: i * .4 + 's' }}><LeafMark size={i === 1 ? 64 : 48} /><span>{w}</span></div>)}</div> },
     { key: 'dir', t: 'შენი მიმართულება', d: 'მიმართულება განსაზღვრავს, რომელ ბილიკს ნახავ.', ok: true, body: <DirectionPicker value={p.direction} onChange={direction => set({ direction })} /> },
     { key: 'role', t: 'შენი პროფესიული როლი', d: 'როლის მიხედვით ბილიკს დამატებითი მოდულები ემატება.', ok: true, body: <RolePicker value={p.role} onChange={role => set({ role, levels: role === 'primary' && !p.levels.length ? ['primary'] : p.levels })} /> },
     { key: 'subj', t: 'რომელ საგანს ასწავლი?', d: 'შეგიძლია რამდენიმე აირჩიო. პირველი არჩეული ძირითადი საგანი იქნება.', ok: p.role !== 'subject' || p.subjects.length > 0, body: <SubjectPicker p={p} set={set} /> },
@@ -36,7 +36,7 @@ export default function Onboarding({ onDone, acc, account }: { onDone: (p: Profi
   };
   return <div className="ob">
     <header className="ob-top">
-      <div className="brand"><LeafMark /><span>ზრდის ბილიკი</span></div>
+      <div className="brand"><LeafMark /><span className="bn">მასწავლე</span></div>
       {step > 0 && <span className="mut small">ნაბიჯი {step} / {steps.length - 1}</span>}
     </header>
     <div className="ob-card">

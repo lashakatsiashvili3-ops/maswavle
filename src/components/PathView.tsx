@@ -2,76 +2,70 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AppState, LessonRef, Module } from '../types';
 import { hasContent, isOpen, LESSONS, readyCount, totalCount, tracksFor } from '../catalog';
 import type { Track } from '../catalog';
-import { buildPath, expOf, LVL_NAMES, nextInPath, rated, story } from '../path';
+import { buildPath, expOf, LVL_NAMES, rated, story } from '../path';
 import type { Chapter } from '../path';
 import type { Sim } from '../content/sims';
 import type { PathItem } from '../path';
 import { questView, GIFT, levelOf } from '../fun';
 import type { Quest } from '../fun';
-import { Arrow, CheckSm, ClockSm, Close, LockSm, PlaySm, WeekStrip } from './Icons';
+import { Arrow, CheckSm, ClockSm, Close, LockSm, PlaySm } from './Icons';
 
 interface Props { state: AppState; subjectId: string | null; setSubject: (id: string) => void; openLesson: (m: Module, l: LessonRef) => void; practice: () => void; quick: () => void; openGift: () => void; openSim: (s: Sim, color: string) => void; toast: (m: string) => void; goProfile: () => void }
 const mins = (id: string) => { const n = LESSONS[id]?.ex.length ?? 5; return Math.max(4, Math.round(n * 1.4)); };
-const pctOf = (a: number, b: number) => (b ? Math.round(a / b * 100) : 0) + '%';
+
+type Stop = { kind: 'lesson'; it: PathItem; done: boolean } | { kind: 'sim'; ch: Chapter; done: boolean };
+
+// გზის თანმიმდევრობა: ყოველი სამი გაკვეთილის შემდეგ სასწავლო წლის მომდევნო თავის სიმულაცია
+function stopsOf(path: PathItem[], chapters: Chapter[], st: AppState): Stop[] {
+  const out: Stop[] = []; let k = 0;
+  path.forEach((it, i) => {
+    out.push({ kind: 'lesson', it, done: !!st.done[it.id] });
+    if ((i + 1) % 3 === 0 && k < chapters.length) { out.push({ kind: 'sim', ch: chapters[k], done: chapters[k].done }); k++; }
+  });
+  while (k < chapters.length) { out.push({ kind: 'sim', ch: chapters[k], done: chapters[k].done }); k++; }
+  return out;
+}
 
 export default function PathView({ state, openLesson, practice, quick, openGift, openSim, toast, goProfile }: Props) {
   const p = state.profile!;
   const path = useMemo(() => buildPath(p), [p]);
-  const nx = nextInPath(path, state);
-  const upcoming = path.filter(i => !state.done[i.id] && i.id !== nx?.id).slice(0, 6);
+  const chapters = story(p, state);
+  const stops = stopsOf(path, chapters, state);
+  const ci = stops.findIndex(x => !x.done);
+  const cur = ci >= 0 ? stops[ci] : null;
   const doneIn = path.filter(i => state.done[i.id]).length;
-  const levels = (['a', 'b', 'c'] as const).map(lv => { const xs = path.filter(i => i.lvl === lv); return { lv, n: xs.length, d: xs.filter(i => state.done[i.id]).length }; }).filter(x => x.n);
-  const pct = Math.min(1, state.tXp / p.goal);
+  const chap = chapters.find(c => !c.done);
   const [all, setAll] = useState(false);
-  const go = (i: PathItem) => hasContent(i.id) ? openLesson(i.m, i.l) : toast('ეს გაკვეთილი მზადდება');
+  const go = (x: Stop) => {
+    if (x.kind === 'lesson') { hasContent(x.it.id) ? openLesson(x.it.m, x.it.l) : toast('ეს გაკვეთილი მზადდება'); }
+    else if (x.ch.open || x.done) openSim(x.ch.sim, x.ch.area.color); else toast('ეს სცენა წინა თავის დასრულების შემდეგ გაიხსნება');
+  };
+  const say = !cur ? 'მთელი გზა გაიარე! გაიმეორე ვარჯიშით ან სწრაფი რაუნდით და ნებისმიერი სცენა თავიდან სცადე.'
+    : cur.kind === 'sim' ? cur.ch.sim.hook
+    : `შემდეგი გაჩერება: „${cur.it.l.title}“. ${cur.it.area.title}, ${LVL_NAMES[cur.it.lvl].toLowerCase()}. დაახლოებით ${mins(cur.it.id)} წუთი.`;
 
   return <div className="home">
     <section className="ph">
-      <p className="eyebrow">შენი გზა · {p.direction === 'special' ? 'სპეციალური მასწავლებელი' : 'საერთო პედაგოგიური ბირთვი'}</p>
+      <p className="eyebrow">{chap ? `თავი ${chap.n} · ${chap.title}` : 'სასწავლო წელი დასრულდა'}</p>
       <h1>{expOf(p).path}</h1>
       <LevelLine xp={state.xp} />
-      <p className="mut small">მორგებულია შენს გამოცდილებასა ({expOf(p).title}) და თვითშეფასებაზე.</p>
       {!rated(p) && <p className="note">შეაფასე საკუთარი კომპეტენცია, რომ გზა შენზე მორგებული იყოს. <button className="linkbtn" onClick={goProfile}>შეფასება</button></p>}
     </section>
 
-    <section className="hero">
-      {nx ? <>
-        <span className="hero-k">{done(state) ? 'გააგრძელე' : 'დაიწყე'} · {nx.area.title} · {LVL_NAMES[nx.lvl]}</span>
-        <h2>{nx.l.title}</h2>
-        <div className="hbar" aria-hidden="true"><i style={{ width: pct * 100 + '%' }} /></div>
-        <div className="hero-f">
-          <span>დღის მიზანი {state.tXp} / {p.goal} · დაახლოებით {mins(nx.id)} წუთი</span>
-          <button className="btn mint" onClick={() => go(nx)}>{done(state) ? 'გაგრძელება' : 'დაწყება'} <Arrow /></button>
-        </div>
-      </> : <>
-        <span className="hero-k">შენი გზის ყველა მზა გაკვეთილი გავლილია</span>
-        <h2>გაიმეორე ვარჯიშით, სანამ ახალი გაკვეთილები დაემატება</h2>
-        <div className="hero-f"><span /><button className="btn mint" onClick={practice}>ვარჯიში</button></div>
-      </>}
+    <NightPath stops={stops} ci={ci} go={go} />
+
+    <section className="sheet">
+      <div className="sh-talk"><Mentor /><div><b>მენტორი მასწავლებელი</b><p>{say}</p></div></div>
+      {cur ? <button className="btn wide" onClick={() => go(cur)}>{cur.kind === 'sim' ? 'სცენის დაწყება' : 'გზის გაგრძელება'} <Arrow /></button>
+        : <button className="btn wide" onClick={quick}>სწრაფი რაუნდი <Arrow /></button>}
+      <div className="sh-row"><span>დღის მიზანი: {state.tXp} / {p.goal} ქულა</span><span>გზა: {doneIn} / {path.length} გაკვეთილი</span></div>
+      <div className="sh-acts"><button onClick={practice}>ვარჯიში</button><button onClick={quick}>სწრაფი რაუნდი</button></div>
     </section>
 
-    <StoryCard chapters={story(p, state)} openSim={openSim} />
     <Quests state={state} openGift={openGift} />
 
-    <section className="pprog panel">
-      <div className="pp-top"><b>გზის პროგრესი</b><span className="mut small">{doneIn} / {path.length} გაკვეთილი</span></div>
-      <div className="pbar big" aria-hidden="true"><i style={{ width: pctOf(doneIn, path.length) }} /></div>
-      {levels.map(x => <div className="pp-row" key={x.lv}><span>{LVL_NAMES[x.lv]}</span><div className="pbar" aria-hidden="true"><i style={{ width: pctOf(x.d, x.n) }} /></div><span className="mut small">{x.d} / {x.n}</span></div>)}
-      <div className="pp-foot"><WeekStrip streak={state.streak} last={state.last} /><div className="row"><button className="btn quiet sm" onClick={practice}>ვარჯიში</button><button className="btn sm" onClick={quick}>სწრაფი რაუნდი</button></div></div>
-    </section>
-
-    <h2 className="sec">შემდეგი გაკვეთილები</h2>
-    <div className="tiles">{upcoming.map(i => {
-      const ready = hasContent(i.id);
-      return <button key={i.id} className={'tile' + (ready ? '' : ' soon')} style={{ background: i.area.color }} onClick={() => go(i)}>
-        <span className="tile-k">{i.area.title}</span>
-        <span className="tile-t">{i.l.title}</span>
-        <span className="tile-f"><span className="tile-m">{ready ? <><PlaySm /> {mins(i.id)} წუთი</> : <><ClockSm /> მზადდება</>}</span><em>{LVL_NAMES[i.lvl]}</em></span>
-      </button>;
-    })}</div>
-
     <h2 className="sec">კლასის სიმულაციები</h2>
-    <div className="sims">{story(p, state).map(c => <button key={c.sim.id} className={'simcard' + (c.open ? '' : ' soon')} style={{ background: c.area.color }} onClick={() => c.open ? openSim(c.sim, c.area.color) : toast('ეს სცენა წინა თავის დასრულების შემდეგ გაიხსნება')}>
+    <div className="sims">{chapters.map(c => <button key={c.sim.id} className={'simcard' + (c.open ? '' : ' soon')} style={{ background: c.area.color }} onClick={() => c.open ? openSim(c.sim, c.area.color) : toast('ეს სცენა წინა თავის დასრულების შემდეგ გაიხსნება')}>
       <span className="sc-k">თავი {c.n} · {c.area.title}</span>
       <span className="sc-t">{c.sim.title}</span>
       <span className="sc-f"><span>{c.sim.place}</span><em>{c.done ? '★'.repeat(stars(state.sims![c.sim.id].score)) : c.open ? 'ახალი' : <LockSm />}</em></span>
@@ -81,7 +75,42 @@ export default function PathView({ state, openLesson, practice, quick, openGift,
     {all && <AllLessons state={state} openLesson={openLesson} toast={toast} />}
   </div>;
 }
-const done = (s: AppState) => Object.keys(s.done).length > 0;
+
+// ღამის ბილიკი: ორი გავლილი გაჩერება, მიმდინარე ფარანი და ოთხი მომდევნო
+function NightPath({ stops, ci, go }: { stops: Stop[]; ci: number; go: (x: Stop) => void }) {
+  const c = ci < 0 ? stops.length - 1 : ci;
+  const from = Math.max(0, c - 2), win = stops.slice(from, Math.min(stops.length, c + 5));
+  const H = 92, n = win.length, h = n * H + 30;
+  const pos = win.map((_, i) => ({ x: (from + i) % 2 ? 72 : 28, y: h - 40 - i * H }));
+  const d = pos.map((q, i) => i === 0 ? `M ${q.x * 3.6} ${q.y}` : `C ${pos[i - 1].x * 3.6} ${pos[i - 1].y - H / 2}, ${q.x * 3.6} ${q.y + H / 2}, ${q.x * 3.6} ${q.y}`).join(' ');
+  const doneUpto = win.findIndex(x => !x.done); const dk = doneUpto < 0 ? n - 1 : doneUpto;
+  const dDone = pos.slice(0, dk + 1).map((q, i, a) => i === 0 ? `M ${q.x * 3.6} ${q.y}` : `C ${a[i - 1].x * 3.6} ${a[i - 1].y - H / 2}, ${q.x * 3.6} ${q.y + H / 2}, ${q.x * 3.6} ${q.y}`).join(' ');
+  const stars = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ l: (i * 37) % 100, t: (i * 53) % 100, d: (i % 5) * .6 })), []);
+  return <section className="night" style={{ height: h }} aria-label="შენი გზა">
+    {stars.map((s, i) => <i key={i} className="star" style={{ left: s.l + '%', top: s.t + '%', animationDelay: s.d + 's' }} aria-hidden="true" />)}
+    <svg className="road" viewBox={`0 0 360 ${h}`} preserveAspectRatio="none" aria-hidden="true">
+      <path d={d} fill="none" stroke="#4a3558" strokeWidth="22" strokeLinecap="round" />
+      {dk > 0 && <path d={dDone} fill="none" stroke="#ffb547" strokeWidth="4" strokeLinecap="round" strokeDasharray="2 10" />}
+    </svg>
+    {win.map((x, i) => {
+      const q = pos[i], isCur = from + i === ci, st = x.done ? 'done' : isCur ? 'cur' : 'next';
+      const lock = x.kind === 'sim' && !x.ch.open && !x.done;
+      const title = x.kind === 'lesson' ? x.it.l.title : 'სიმულაცია: ' + x.ch.sim.title;
+      const sub = isCur ? 'შენ აქ ხარ' : x.done ? 'გავლილია' : x.kind === 'lesson' ? x.it.area.title : `თავი ${x.ch.n}`;
+      return <div key={i}>
+        <button className={`nd ${st}${x.kind === 'sim' ? ' sim' : ''}${lock ? ' lock' : ''}`} style={{ left: q.x + '%', top: q.y }} aria-label={`${title} · ${sub}`} onClick={() => go(x)}>
+          {x.done ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
+            : isCur ? (x.kind === 'sim' ? <StarIco s={26} /> : <Lantern />)
+            : x.kind === 'sim' ? <StarIco s={16} /> : null}
+        </button>
+        <span className={`nl ${st} ${q.x < 50 ? 'r' : 'l'}`} style={{ top: q.y, ...(q.x < 50 ? { left: 'calc(28% + 40px)' } : { right: 'calc(28% + 40px)' }) }}><b>{sub}</b>{title}</span>
+      </div>;
+    })}
+  </section>;
+}
+const Lantern = () => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M9 3h6M12 3v2M8 5h8l1 3v9a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3V8z" /><path d="M12 10c1.5 1.6 1.5 3.4 0 5-1.5-1.6-1.5-3.4 0-5z" fill="currentColor" /></svg>;
+const StarIco = ({ s }: { s: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z" /></svg>;
+export const Mentor = ({ size = 46 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" style={{ flex: 'none' }}><circle cx="20" cy="20" r="20" fill="#ffe0c2" /><circle cx="20" cy="17" r="8" fill="#d99a76" /><path d="M7 38c1.5-7.5 6.5-11 13-11s11.5 3.5 13 11" fill="#8f5f9e" /><path d="M11.5 15c1-7 16-8 17 0-3-3-14-3-17 0z" fill="#3b2433" /><circle cx="17" cy="17.5" r="1.2" fill="#2a1d3d" /><circle cx="23" cy="17.5" r="1.2" fill="#2a1d3d" /><path d="M17 21c2 1.4 4 1.4 6 0" stroke="#2a1d3d" strokeWidth="1.2" fill="none" strokeLinecap="round" /></svg>;
 
 // ყველა მოდული: თავისუფალი არჩევანისთვის
 function AllLessons({ state, openLesson, toast }: { state: AppState; openLesson: (m: Module, l: LessonRef) => void; toast: (m: string) => void }) {
@@ -155,18 +184,3 @@ const GiftIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="non
 
 const stars = (sc: number) => sc >= 8 ? 3 : sc >= 5 ? 2 : 1;
 
-// სიუჟეტის ბარათი: მიმდინარე თავი, მენტორის რეპლიკა და სცენის დაწყება
-function StoryCard({ chapters, openSim }: { chapters: Chapter[]; openSim: (s: Sim, color: string) => void }) {
-  if (!chapters.length) return null;
-  const cur = chapters.find(c => !c.done) || null;
-  const nDone = chapters.filter(c => c.done).length;
-  return <section className="story">
-    <div className="st-top"><span>{cur ? `თავი ${cur.n} · ${cur.title}` : 'სასწავლო წელი დასრულდა'}</span><span className="st-n">{nDone} / {chapters.length}</span></div>
-    <div className="st-steps" aria-hidden="true">{chapters.map(c => <i key={c.n} className={c.done ? 'd' : c === cur ? 'c' : ''} />)}</div>
-    <div className="st-talk">
-      <span className="st-av" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#f3e1f7" /><circle cx="20" cy="17" r="8" fill="#c98aa0" /><path d="M7 38c1.5-7.5 6.5-11 13-11s11.5 3.5 13 11" fill="#8f5f9e" /><circle cx="17" cy="17" r="1.2" fill="#16233a" /><circle cx="23" cy="17" r="1.2" fill="#16233a" /><path d="M17 20.5c2 1.4 4 1.4 6 0" stroke="#16233a" strokeWidth="1.2" fill="none" strokeLinecap="round" /></svg></span>
-      <div className="st-bub"><b>მენტორი მასწავლებელი</b><p>{cur ? cur.sim.hook : 'მთელი სასწავლო წელი გაიარე. შეგიძლია ნებისმიერი სცენა თავიდან სცადო და უკეთესი შედეგი მიიღო.'}</p></div>
-    </div>
-    {cur && <button className="btn mint glowb" onClick={() => openSim(cur.sim, cur.area.color)}>სცენის დაწყება <Arrow /></button>}
-  </section>;
-}
