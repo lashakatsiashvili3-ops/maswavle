@@ -34,6 +34,12 @@ export const BADGES: Badge[] = [
   { id: 'tried', title: 'კლასში გამოცდილი', desc: 'სამი გამოწვევა გამოცდილი', color: '#d9822b', test: s => s.journal.filter(j => j.tried).length >= 3 },
   { id: 'reflect', title: 'ღრმა რეფლექსია', desc: 'ხუთი გამოცდილი გამოწვევა რეფლექსიით', color: '#1f5e3a', test: s => s.journal.filter(j => j.tried && j.ref.trim().length > 20).length >= 5 },
   { id: 'xp200', title: 'ორასი ქულა', desc: 'ორასი ქულა', color: '#c49a12', test: s => s.xp >= 200 },
+  { id: 'c5', title: 'რიტმში', desc: 'ხუთი სწორი პასუხი ზედიზედ', color: '#e08a2b', test: s => (s.cb ?? 0) >= 5 },
+  { id: 'c10', title: 'ცეცხლოვანი სერია', desc: 'ათი სწორი პასუხი ზედიზედ', color: '#d0532b', test: s => (s.cb ?? 0) >= 10 },
+  { id: 'r1', title: 'სწრაფი სტარტი', desc: 'პირველი სწრაფი რაუნდი', color: '#2a7fb8', test: s => (s.rn ?? 0) >= 1 },
+  { id: 'r15', title: 'სწრაფი გონება', desc: 'თხუთმეტი ქულა ერთ სწრაფ რაუნდში', color: '#3f5fc4', test: s => (s.rb ?? 0) >= 15 },
+  { id: 'g1', title: 'დღის ოსტატი', desc: 'დღის სამივე ამოცანა შესრულებულია', color: '#9a6a12', test: s => (s.gifts ?? 0) >= 1 },
+  { id: 'g7', title: 'შეუპოვარი', desc: 'შვიდჯერ შესრულებული დღის ამოცანები', color: '#6b4a10', test: s => (s.gifts ?? 0) >= 7 },
 ];
 export const earned = (s: AppState) => BADGES.filter(b => b.test(s)).map(b => b.id);
 

@@ -31,4 +31,6 @@ export interface AppState {
   hearts: number; hDay: string; tXp: number; tDay: string;
   done: Record<string, { at: string; perfect: boolean }>;
   perfect: number; played: number; journal: JournalEntry[];
+  sound?: boolean; q?: { day: string; p: Record<string, number>; got: boolean }; cb?: number; rb?: number; rn?: number; gifts?: number;
+  sims?: Record<string, { at: string; score: number }>; story?: Record<string, number>;
 }

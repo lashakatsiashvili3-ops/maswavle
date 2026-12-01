@@ -4,6 +4,7 @@ import { readyCount, subjectById, SUBJECTS_ON, totalCount } from '../catalog';
 import { BADGES, earned } from '../state';
 import type { SyncStatus } from '../storage';
 import { Milestone } from './Icons';
+import { levelOf } from '../fun';
 import { areasFor, expOf, RATINGS } from '../path';
 import AccountBox from './AccountBox';
 import type { Account, AccountInfo } from '../account';
@@ -36,12 +37,18 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
 
   return <div>
     <h1 className="pg">ჩემი პროფილი</h1>
+    {(() => { const L = levelOf(state.xp); return <div className="panel lvlp">
+      <div className="rw-lvl-h"><b>{L.title}</b><span className="mut small">{L.to === null ? 'უმაღლესი დონე' : `შემდეგ დონემდე ${L.left} ქულა`}</span></div>
+      <div className="rw-bar" aria-hidden="true"><i style={{ ['--from' as any]: '0%', ['--to' as any]: L.pct * 100 + '%' }} /></div>
+    </div>; })()}
     <div className="grid">
       <div className="tile"><b>{doneN}</b><span>ფოთოლი ზრდის ხეზე</span></div>
       <div className="tile"><b>{state.xp}</b><span>ქულა სულ</span></div>
       <div className="tile"><b>{state.streak}</b><span>დღე ზედიზედ (საუკეთესო: {state.best})</span></div>
       <div className="tile"><b>{state.perfect}</b><span>უშეცდომო გაკვეთილი</span></div>
       <div className="tile"><b>{tried}</b><span>კლასში გამოცდილი გამოწვევა</span></div>
+      <div className="tile"><b>{state.cb ?? 0}</b><span>საუკეთესო: სწორი პასუხები ზედიზედ</span></div>
+      <div className="tile"><b>{state.rb ?? 0}</b><span>საუკეთესო შედეგი სწრაფ რაუნდში</span></div>
     </div>
 
     <h2 className="sec">პარამეტრები</h2>
@@ -59,6 +66,7 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
         {k === 'goal' && <GoalPicker value={p.goal} onChange={goal => setP({ goal })} />}
       </div>}
     </div>)}
+      <label className="chx"><input type="checkbox" checked={state.sound !== false} onChange={ev => update(s => ({ ...s, sound: ev.target.checked }))} /> ხმოვანი ეფექტები</label>
       <label className="chx"><input type="checkbox" checked={p.unlockAll} onChange={ev => setP({ unlockAll: ev.target.checked })} /> მოდულის შიგნით გაკვეთილების თავისუფალი თანმიმდევრობა</label>
     </div>
 

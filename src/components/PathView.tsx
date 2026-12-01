@@ -4,13 +4,15 @@ import { hasContent, isOpen, LESSONS, readyCount, totalCount, tracksFor } from '
 import type { Track } from '../catalog';
 import { buildPath, expOf, LVL_NAMES, nextInPath, rated } from '../path';
 import type { PathItem } from '../path';
+import { questView, GIFT, levelOf } from '../fun';
+import type { Quest } from '../fun';
 import { Arrow, CheckSm, ClockSm, Close, LockSm, PlaySm, WeekStrip } from './Icons';
 
-interface Props { state: AppState; subjectId: string | null; setSubject: (id: string) => void; openLesson: (m: Module, l: LessonRef) => void; practice: () => void; toast: (m: string) => void; goProfile: () => void }
+interface Props { state: AppState; subjectId: string | null; setSubject: (id: string) => void; openLesson: (m: Module, l: LessonRef) => void; practice: () => void; quick: () => void; openGift: () => void; toast: (m: string) => void; goProfile: () => void }
 const mins = (id: string) => { const n = LESSONS[id]?.ex.length ?? 5; return Math.max(4, Math.round(n * 1.4)); };
 const pctOf = (a: number, b: number) => (b ? Math.round(a / b * 100) : 0) + '%';
 
-export default function PathView({ state, openLesson, practice, toast, goProfile }: Props) {
+export default function PathView({ state, openLesson, practice, quick, openGift, toast, goProfile }: Props) {
   const p = state.profile!;
   const path = useMemo(() => buildPath(p), [p]);
   const nx = nextInPath(path, state);
@@ -25,6 +27,7 @@ export default function PathView({ state, openLesson, practice, toast, goProfile
     <section className="ph">
       <p className="eyebrow">შენი გზა · საერთო პედაგოგიური ბირთვი</p>
       <h1>{expOf(p).path}</h1>
+      <LevelLine xp={state.xp} />
       <p className="mut small">მორგებულია შენს გამოცდილებასა ({expOf(p).title}) და თვითშეფასებაზე.</p>
       {!rated(p) && <p className="note">შეაფასე საკუთარი კომპეტენცია, რომ გზა შენზე მორგებული იყოს. <button className="linkbtn" onClick={goProfile}>შეფასება</button></p>}
     </section>
@@ -45,11 +48,13 @@ export default function PathView({ state, openLesson, practice, toast, goProfile
       </>}
     </section>
 
+    <Quests state={state} openGift={openGift} />
+
     <section className="pprog panel">
       <div className="pp-top"><b>გზის პროგრესი</b><span className="mut small">{doneIn} / {path.length} გაკვეთილი</span></div>
       <div className="pbar big" aria-hidden="true"><i style={{ width: pctOf(doneIn, path.length) }} /></div>
       {levels.map(x => <div className="pp-row" key={x.lv}><span>{LVL_NAMES[x.lv]}</span><div className="pbar" aria-hidden="true"><i style={{ width: pctOf(x.d, x.n) }} /></div><span className="mut small">{x.d} / {x.n}</span></div>)}
-      <div className="pp-foot"><WeekStrip streak={state.streak} last={state.last} /><button className="btn quiet sm" onClick={practice}>ვარჯიში</button></div>
+      <div className="pp-foot"><WeekStrip streak={state.streak} last={state.last} /><div className="row"><button className="btn quiet sm" onClick={practice}>ვარჯიში</button><button className="btn sm" onClick={quick}>სწრაფი რაუნდი</button></div></div>
     </section>
 
     <h2 className="sec">შემდეგი გაკვეთილები</h2>
@@ -106,3 +111,34 @@ function AllLessons({ state, openLesson, toast }: { state: AppState; openLesson:
     </div>}
   </>;
 }
+
+const QI: Record<Quest['icon'], string> = {
+  book: 'M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM8 7h6', bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  pen: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', timer: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2.5M9 2h6',
+  star: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z', repeat: 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
+  class: 'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6',
+};
+const QBG = ['#d9f2e6', '#fde7d4', '#dceafe'], QC = ['#4fb88d', '#f2a65a', '#6f9ce6'];
+
+// დონე: სახელი და ზოლი
+function LevelLine({ xp }: { xp: number }) {
+  const L = levelOf(xp);
+  return <div className="lvline"><b>{L.title}</b><div className="pbar" aria-hidden="true"><i style={{ width: L.pct * 100 + '%' }} /></div><span className="mut small">{L.to === null ? 'უმაღლესი დონე' : `შემდეგ დონემდე ${L.left} ქულა`}</span></div>;
+}
+
+// დღის სამი ამოცანა და საჩუქარი
+function Quests({ state, openGift }: { state: AppState; openGift: () => void }) {
+  const qv = questView(state, true);
+  return <section className="panel quests">
+    <div className="pp-top"><b>დღის ამოცანები</b><span className="mut small">{qv.done} / 3</span></div>
+    {qv.list.map((q, k) => <div className={'qrow' + (q.ok ? ' ok' : '')} key={q.id}>
+      <span className="qi" style={{ background: QBG[k] }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16233a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={q.ok ? 'M5 13l4 4L19 7' : QI[q.icon]} /></svg></span>
+      <span className="qt"><span>{q.title}</span><span className="pbar" aria-hidden="true"><i style={{ width: q.v / q.target * 100 + '%', background: QC[k] }} /></span></span>
+      <span className="qn">{q.v} / {q.target}</span>
+    </div>)}
+    {qv.got ? <p className="qgift done">საჩუქარი გახსნილია. ხვალ ახალი ამოცანები დაგხვდება.</p>
+      : qv.all ? <button className="btn mint qgift-btn" onClick={openGift}><GiftIcon /> საჩუქრის გახსნა: {GIFT} ქულა</button>
+      : <p className="qgift"><GiftIcon /> სამივეს შესრულებაზე საჩუქრის ყუთი გაიხსნება</p>}
+  </section>;
+}
+const GiftIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z" /></svg>;

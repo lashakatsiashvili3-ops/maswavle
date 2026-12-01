@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, Exercise, LessonContent } from '../types';
-import { Arrow, Close, Energy, Tree } from './Icons';
-import { BADGES, earned, today, yesterday } from '../state';
+import { Arrow, Close, Energy } from './Icons';
+import { earned, today, yesterday } from '../state';
+import { bump, comboBonus } from '../fun';
+import { sfx } from '../sound';
+import Reward from './Reward';
+import type { RewardData } from './Reward';
 
 const shuffle = <T,>(a: T[]): T[] => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const KIND: Record<string, string> = { mc: 'აირჩიე სწორი პასუხი', sc: 'სიტუაცია კლასში', two: 'ორი მასწავლებელი', tf: 'სიმართლეა თუ მცდარი?', gap: 'შეავსე გამოტოვებული', ord: 'დაალაგე სწორი თანმიმდევრობით', mt: 'დააწყვილე', cls: 'დაალაგე კატეგორიებად', err: 'იპოვე შეცდომა', open: 'ჩამოაყალიბე საკუთარი სიტყვებით' };
@@ -29,7 +33,9 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
   const [ok, setOk] = useState(0);
   const [mis, setMis] = useState(0);
   const [last, setLast] = useState<{ ok: boolean; ans: string; open?: boolean } | null>(null);
-  const [result, setResult] = useState<{ gain: number; acc: number; badges: string[] } | null>(null);
+  const [result, setResult] = useState<RewardData | null>(null);
+  const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
   const [note, setNote] = useState('');
   const [confirmClose, setConfirmClose] = useState(false);
   // პასუხის მდგომარეობა
@@ -60,8 +66,12 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
 
   function feedback(good: boolean, answer: string, open = false) {
     setLast({ ok: good, ans: answer, open }); setPhase('fb');
-    if (good) setOk(o => o + 1);
-    else {
+    if (good) {
+      setOk(o => o + 1);
+      const c = combo + 1; setCombo(c); setMaxCombo(m => Math.max(m, c));
+      if (c >= 3) sfx.combo(c); else sfx.ok();
+    } else {
+      setCombo(0); sfx.no();
       setMis(m => m + 1);
       if (!run.practice) update(s => ({ ...s, hearts: Math.max(0, s.hearts - 1) }));
       setQueue(q => [...q, inst(x.src)]);
@@ -85,10 +95,15 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
   function finish() {
     const before = earned(state);
     const t = today();
-    let gain = run.practice ? 5 : (run.id && state.done[run.id] ? 5 : 10);
-    if (mis === 0) gain += 5;
-    const apply = (s: AppState): AppState => {
-      const n = { ...s, xp: s.xp + gain, tXp: s.tXp + gain, played: s.played + 1 };
+    let base = run.practice ? 5 : (run.id && state.done[run.id] ? 5 : 10);
+    if (mis === 0) base += 5;
+    const bonus = comboBonus(maxCombo), gain = base + bonus;
+    const apply = (s0: AppState): AppState => {
+      let s = s0;
+      if (run.practice) s = bump(s, 'practice1', 1);
+      else { s = bump(s, 'lessons2', 1); if (mis === 0) s = bump(s, 'perfect1', 1); }
+      s = bump(s, 'combo5', maxCombo, 'max');
+      const n = { ...s, xp: s.xp + gain, tXp: s.tXp + gain, played: s.played + 1, cb: Math.max(s.cb ?? 0, maxCombo) };
       if (n.last !== t) { n.streak = n.last === yesterday() ? n.streak + 1 : 1; n.last = t; }
       n.best = Math.max(n.best, n.streak);
       if (run.practice) n.hearts = Math.min(5, n.hearts + 1);
@@ -97,13 +112,13 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
     };
     update(apply);
     const nb = earned(apply(state)).filter(b => !before.includes(b));
-    setResult({ gain, acc: Math.round(total / (total + mis) * 100), badges: nb });
+    setResult({ gain, bonus, bonusLabel: `ზედიზედ ${maxCombo}`, acc: Math.round(total / (total + mis) * 100), xpBefore: state.xp, badges: nb });
     setPhase('done');
   }
   function saveChallenge() {
     if (run.id && run.content.ch) {
       const entry = { id: Date.now(), lesson: run.id, lt: run.title, ch: run.content.ch, note: note.trim(), date: today(), tried: false, ref: '' };
-      update(s => ({ ...s, journal: [entry, ...s.journal] }));
+      update(s => bump({ ...s, journal: [entry, ...s.journal] }, 'journal1', 1));
       toast('გამოწვევა ჟურნალში შენახულია');
     }
     onClose();
@@ -132,7 +147,6 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
 
   const progress = Math.min(100, ok / total * 100);
   const s = x?.src;
-  const doneLeaves = Object.keys(state.done).length;
 
   return <div className="ov" role="dialog" aria-modal="true" aria-label={run.title}>
     <header className="lt">
@@ -141,6 +155,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
         <span className="lt-title">{run.title}{run.content.draft && <span className="draft" title="ეს გაკვეთილი ექსპერტის შემოწმებას ელოდება">სამუშაო ვერსია</span>}</span>
         <div className="thin" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: progress + '%' }} /></div>
       </div>
+      {combo >= 3 && (phase === 'ask' || phase === 'fb') && <span key={combo} className="combo" role="status"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c2 4 7 7 7 12a7 7 0 0 1-14 0c0-3 2-6 4-8 1 2 2 3 3 3 0-3-1-5 0-7z" /></svg>ზედიზედ {combo}</span>}
       {run.practice ? <span className="small mut">ვარჯიში</span> : <Energy n={hearts} />}
     </header>
 
@@ -203,23 +218,16 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
         </div>}
       </div>}
 
-      {phase === 'done' && result && <div className="res">
-        <Tree done={doneLeaves} size={200} />
-        <h2>{run.practice ? 'ვარჯიში დასრულდა' : 'ახალი ფოთოლი შენს ხეზე'}</h2>
-        <div className="stats">
-          <div><b>+{result.gain}</b><span>ქულა</span></div>
-          <div><b>{result.acc}%</b><span>სიზუსტე</span></div>
-          <div><b>{state.streak}</b><span>დღე ზედიზედ</span></div>
-        </div>
-        {result.badges.length > 0 && <p className="note">ახალი ეტაპი: {result.badges.map(id => BADGES.find(b => b.id === id)?.title).join(', ')}</p>}
-        {run.practice && <p className="mut">ენერგიის ერთი ერთეული აღდგა.</p>}
+      {phase === 'done' && result && <Reward data={result} state={state}
+        title={run.practice ? 'ვარჯიში დასრულდა!' : 'გაკვეთილი დასრულდა!'}
+        sub={run.practice ? 'ენერგიის ერთი ერთეული აღდგა.' : `„${run.title}“ · შენს ზრდის ხეს ახალი ფოთოლი დაემატა`}>
         {!run.practice && run.content.ch && <div className="ch">
           <p className="eyebrow">კლასის გამოწვევა</p><p>{run.content.ch}</p>
           <textarea value={note} onChange={e => setNote(e.target.value)} placeholder="როგორ გამოიყენებ შენს კლასში? (არასავალდებულო)" aria-label="შენი გეგმა" />
           <p className="small mut">ჩანაწერში მოსწავლეების სახელებს ნუ მიუთითებ.</p>
         </div>}
         {run.content.src && !run.practice && <p className="small mut">წყარო: {run.content.src}</p>}
-      </div>}
+      </Reward>}
 
       {phase === 'nohearts' && <div className="res">
         <Energy n={0} />

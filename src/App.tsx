@@ -7,12 +7,18 @@ import type { AccountInfo } from './account';
 import { accountsEnabled } from './config';
 import { daily, freshState, migrate } from './state';
 import { LESSONS } from './catalog';
+import { setSound } from './sound';
 import Onboarding from './components/Onboarding';
 import PathView from './components/PathView';
 import Journal from './components/Journal';
 import ProfileView from './components/ProfileView';
 import Lesson from './components/Lesson';
 import type { LessonRun } from './components/Lesson';
+import Round from './components/Round';
+import type { RoundCard } from './components/Round';
+import { buildPath } from './path';
+import { GIFT, questState, questView } from './fun';
+import { sfx } from './sound';
 import { BookIcon, DaysIcon, Energy, HomeIcon, LeafIcon, LeafMark, UserIcon } from './components/Icons';
 
 type View = 'path' | 'journal' | 'profile';
@@ -24,6 +30,7 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => daily(migrate(loadLocal() || freshState())));
   const [view, setView] = useState<View>(viewFromHash);
   const [run, setRun] = useState<LessonRun | null>(null);
+  const [round, setRound] = useState<RoundCard[] | null>(null);
   const [subject, setSubject] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const [sync, setSync] = useState<SyncStatus>('local');
@@ -54,6 +61,7 @@ export default function App() {
   }, []);
   useEffect(() => { const h = () => setView(viewFromHash()); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
   useEffect(() => { const i = window.setInterval(() => setState(s => { const n = daily(s); return n === s ? s : n; }), 60000); return () => clearInterval(i); }, []);
+  useEffect(() => { setSound(state.sound !== false); }, [state.sound]);
   const go = (v: View) => { setView(v); try { history.replaceState(null, '', '#' + v); } catch { /* ignore */ } window.scrollTo(0, 0); };
 
   const p = state.profile;
@@ -70,6 +78,23 @@ export default function App() {
     if (!pool.length) { toast('ვარჯიში გაიხსნება პირველი გაკვეთილის შემდეგ'); return; }
     setRun({ id: null, title: 'ვარჯიში', content: { ex: shuffle(pool).slice(0, 6) }, practice: true });
   };
+  // სწრაფი რაუნდი: ჯერ გავლილი გაკვეთილების დებულებები, შემდეგ გზის მომდევნო გაკვეთილებისა
+  const quick = () => {
+    const ids = buildPath(p).map(i => i.id);
+    const tf = (id: string) => (LESSONS[id]?.ex || []).flatMap(x => x.k === 'tf' ? [{ q: x.q, a: x.a, e: x.e }] : []);
+    const doneIds = ids.filter(id => state.done[id]), rest = ids.filter(id => !state.done[id]);
+    let pool = shuffle(doneIds.flatMap(tf));
+    if (pool.length < 15) pool = pool.concat(rest.flatMap(tf).slice(0, 15 - pool.length));
+    if (pool.length < 5) { toast('სწრაფი რაუნდისთვის ჯერ საკმარისი დებულება არ არის'); return; }
+    setRound(shuffle(pool).slice(0, 15));
+  };
+  const openGift = () => {
+    const qv = questView(state, true);
+    if (!qv.all || qv.got) return;
+    sfx.gift();
+    update(s => ({ ...s, xp: s.xp + GIFT, tXp: s.tXp + GIFT, gifts: (s.gifts ?? 0) + 1, q: { ...questState(s), got: true } }));
+    toast(`საჩუქარი გაიხსნა: ${GIFT} ქულა`);
+  };
   const reset = () => { clearLocal(); const f = freshState(); setState(f); cloud.current?.save(f); account.current?.save(f); go('path'); toast('პროგრესი განულდა'); };
 
   return <div className="app">
@@ -85,13 +110,14 @@ export default function App() {
       </div>
     </header>
     <main>
-      {view === 'path' && <PathView key={p.direction} state={state} subjectId={subj} setSubject={setSubject} openLesson={openLesson} practice={practice} toast={toast} goProfile={() => go('profile')} />}
+      {view === 'path' && <PathView key={p.direction} state={state} subjectId={subj} setSubject={setSubject} openLesson={openLesson} practice={practice} quick={quick} openGift={openGift} toast={toast} goProfile={() => go('profile')} />}
       {view === 'journal' && <Journal state={state} update={update} toast={toast} />}
       {view === 'profile' && <ProfileView state={state} update={update} sync={sync} acc={acc} account={account.current} reset={reset} toast={toast} />}
-      <p className="foot">ზრდის ბილიკი · ვერსია 0.5 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
+      <p className="foot">ზრდის ბილიკი · ვერსია 0.6 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
     </main>
     <nav className="bottom" aria-label="მენიუ">{NAV.map(([v, t, Ic]) => <button key={v} className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}><Ic /><span>{t}</span></button>)}</nav>
     {run && <Lesson key={run.id ?? 'practice'} run={run} state={state} update={update} onClose={() => setRun(null)} toast={toast} />}
+    {round && <Round cards={round} state={state} update={update} onClose={() => setRound(null)} />}
     <div className={'toast' + (msg ? ' show' : '')} role="status">{msg}</div>
   </div>;
 }
