@@ -37,10 +37,12 @@ export const BADGES: Badge[] = [
 ];
 export const earned = (s: AppState) => BADGES.filter(b => b.test(s)).map(b => b.id);
 
-// ძველი პროფილის მიგრაცია: მიმართულება და როლი
+// ძველი პროფილის მიგრაცია: მიმართულება, როლი, გამოცდილება და თვითშეფასება
 export function migrate(s: AppState): AppState {
   const p = s.profile as any;
   if (!p) return s;
-  if (!p.direction) { const special = p.role === 'special'; return { ...s, profile: { ...p, direction: special ? 'special' : 'general', role: special ? 'subject' : p.role } }; }
-  return s;
+  let q = p;
+  if (!q.direction) { const special = q.role === 'special'; q = { ...q, direction: special ? 'special' : 'general', role: special ? 'subject' : q.role }; }
+  if (!q.exp) q = { ...q, exp: 'e1', self: q.self || {} };
+  return q === p ? s : { ...s, profile: q };
 }

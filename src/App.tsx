@@ -85,10 +85,10 @@ export default function App() {
       </div>
     </header>
     <main>
-      {view === 'path' && <PathView key={p.direction + (subj ?? '')} state={state} subjectId={subj} setSubject={setSubject} openLesson={openLesson} practice={practice} toast={toast} />}
+      {view === 'path' && <PathView key={p.direction} state={state} subjectId={subj} setSubject={setSubject} openLesson={openLesson} practice={practice} toast={toast} goProfile={() => go('profile')} />}
       {view === 'journal' && <Journal state={state} update={update} toast={toast} />}
       {view === 'profile' && <ProfileView state={state} update={update} sync={sync} acc={acc} account={account.current} reset={reset} toast={toast} />}
-      <p className="foot">ზრდის ბილიკი · ვერსია 0.4 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
+      <p className="foot">ზრდის ბილიკი · ვერსია 0.5 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
     </main>
     <nav className="bottom" aria-label="მენიუ">{NAV.map(([v, t, Ic]) => <button key={v} className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}><Ic /><span>{t}</span></button>)}</nav>
     {run && <Lesson key={run.id ?? 'practice'} run={run} state={state} update={update} onClose={() => setRun(null)} toast={toast} />}

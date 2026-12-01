@@ -1,15 +1,15 @@
-/* VOICE: მშვიდი, თანამედროვე, პროფესიული — სამუშაო ინსტრუმენტი, არა თამაში
+/* VOICE: მეგობრული, თანამედროვე, პროფესიული — ფერადი ფილები და პროგრესის ზოლები
    IDEA: ზრდის ხე — ყოველი გაკვეთილი ერთი ფოთოლია; პროგრესი რგოლითა და ზოლებით
    COLOUR: მუქი ზღვისფერი (ძირითადი), ქვიშისფერი (ფონი), ფოთლის მწვანე (მხოლოდ ზრდისთვის), თიხისფერი (შეცდომა)
    TYPE: Noto Sans Georgian, ზომიერი წონა (400–600), სუფთა იერარქია
    LAYOUT: ზედა ნავიგაცია; მთავარზე „დღეს“ და ზრდის ხე, შემდეგ მოდულების ბარათები; მოდული იხსნება გვერდით პანელში */
 :root{color-scheme:light dark;
- --bg:light-dark(#f4efe6,#0e1a1e);--card:light-dark(#fffdf9,#14242a);--ink:light-dark(#16303a,#e7eeeb);--mut:light-dark(#5d7176,#97aaa8);
- --line:light-dark(#e3dacb,#24383f);--track:light-dark(#e8e0d2,#22353b);
- --sea:light-dark(#0f4c5c,#5fb3c4);--sea-d:light-dark(#0a3a47,#7fc6d4);--sea-l:light-dark(#e3eef0,#173238);--on-sea:light-dark(#fff,#0b1b20);
- --leaf:#4f9a6b;--leaf-l:#8cc49b;--bark:light-dark(#8a6a4f,#a3876c);
+ --bg:light-dark(#f5f7fa,#0f1520);--card:light-dark(#ffffff,#172030);--ink:light-dark(#16233a,#e8edf5);--mut:light-dark(#5a6578,#9aa6b8);
+ --line:light-dark(#e3e7ee,#263248);--track:light-dark(#e6eaf1,#26324a);
+ --sea:light-dark(#16233a,#9cc3ff);--sea-d:light-dark(#0c1628,#bcd6ff);--sea-l:light-dark(#eef2f8,#1c2a40);--on-sea:light-dark(#fff,#0f1520);
+ --mint:#7fd1ae;--mint-d:#5fbf96;--leaf:#4f9a6b;--leaf-l:#8cc49b;--bark:light-dark(#8a6a4f,#a3876c);
  --clay:light-dark(#b5563f,#e08a72);--clay-l:light-dark(#f8e6df,#3a2420);--ok-l:light-dark(#e4f1e8,#16301f);
- --shadow:0 1px 2px rgba(20,40,45,.06),0 4px 16px rgba(20,40,45,.05)}
+ --shadow:0 1px 2px rgba(22,35,58,.05),0 4px 16px rgba(22,35,58,.05)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Georgian","Sylfaen",system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer}button:disabled{cursor:default}
@@ -121,7 +121,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 120px}
 .on>.box,[aria-pressed=true]>.box{border-color:var(--sea);background:var(--sea)}
 .on>.box::after,[aria-pressed=true]>.box::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid var(--on-sea);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .search{width:100%;font:inherit;font-size:16px;padding:11px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
-.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:12px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:12px}
 .chip-s{display:flex;flex-direction:column;border-radius:14px}
 .chip-s.on .chip-main{border-color:var(--sea);background:var(--sea-l)}
 .chip-main span span{font-size:13px}
@@ -192,7 +192,7 @@ h2.sec{font-size:20px;margin:32px 0 12px}
 .setrow>div:first-child{display:flex;flex-direction:column}
 .setedit{grid-column:1/-1;padding:6px 0 10px}
 .ur{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;margin:10px 0}.tr{text-align:right}
-.bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--track);overflow:hidden}.bar>i{display:block;height:100%;background:var(--sea)}
+.bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--track);overflow:hidden}.bar>i{display:block;height:100%;background:var(--mint-d)}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .bd{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .bd.no{opacity:.6}.bd b{display:block;font-weight:600;font-size:15px}.bd span{font-size:13px;color:var(--mut)}
@@ -222,3 +222,37 @@ h2.sec{font-size:20px;margin:32px 0 12px}
 .ob-login{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .linkbtn{border:0;background:none;color:var(--sea);font-weight:600;padding:8px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
 .draft{display:inline-block;font-size:12px;font-weight:600;color:var(--mut);background:var(--track);border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:middle}
+
+/* 0.5: პერსონალური გზა — მუქი ლურჯი ბარათი, ფერადი ფილები, პროგრესის ზოლები */
+.ph{margin:8px 0 18px}.ph h1{font-size:28px;font-weight:700}
+.hero{background:#16233a;color:#fff;border-radius:24px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+.hero h2{font-size:22px;font-weight:700;line-height:1.3}
+.hero-k{font-size:13px;color:#b9c4d8;font-weight:600}
+.hbar{height:6px;background:#2f4060;border-radius:3px}.hbar i{display:block;height:6px;background:var(--mint);border-radius:3px;max-width:100%}
+.hero-f{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;color:#b9c4d8}
+.btn.mint{background:var(--mint);color:#0f2a20}.btn.mint:hover:not(:disabled){background:var(--mint-d)}
+.pprog{display:flex;flex-direction:column;gap:10px}
+.pp-top{display:flex;justify-content:space-between;align-items:baseline}
+.pbar{height:6px;background:var(--track);border-radius:3px;flex:1}.pbar.big{height:10px;border-radius:5px}
+.pbar i{display:block;height:100%;background:var(--mint-d);border-radius:inherit}
+.pp-row{display:grid;grid-template-columns:110px 1fr 56px;align-items:center;gap:12px;font-size:14px}
+.pp-row span:last-child{text-align:right}
+.pp-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.tile{border:0;border-radius:20px;padding:16px;min-height:132px;text-align:left;display:flex;flex-direction:column;gap:8px;color:#16233a;transition:transform .15s}
+.tile:hover{transform:translateY(-2px)}.tile.soon{opacity:.65}
+.tile-k{font-size:12px;font-weight:600;color:#3a4558}
+.tile-t{font-size:16px;font-weight:700;line-height:1.3}
+.tile-f{margin-top:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:#3a4558}
+.tile-f{flex-wrap:wrap}.tile-m{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.tile-f em{margin-left:auto;font-style:normal;background:rgba(255,255,255,.6);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+.allhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px}
+.selfs{display:flex;flex-direction:column;gap:16px}
+.selfh{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}.selfh>i{width:14px;height:14px;border-radius:5px;margin-top:6px;flex:none}
+.selfh b{display:block}.selfh span{display:block;line-height:1.4}
+.psum{display:flex;flex-direction:column;gap:8px}
+.psrow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.psrow>i{width:14px;height:14px;border-radius:5px;flex:none}.psrow span{flex:1;display:flex;flex-direction:column}
+.psrow em{font-style:normal;font-size:13px;color:var(--mut)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:4px;margin-right:8px;vertical-align:middle}
+@media (max-width:640px){.hero{padding:18px;border-radius:20px}.hero h2{font-size:19px}.ph h1{font-size:24px}.pp-row{grid-template-columns:92px 1fr 48px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{min-height:120px;padding:14px}.tile-t{font-size:14px}}

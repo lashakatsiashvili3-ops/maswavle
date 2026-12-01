@@ -1,0 +1,42 @@
+import { CATALOG, findLesson, hasContent } from './catalog';
+import type { AppState, Area, Exp, Lvl, Module, LessonRef, Profile } from './types';
+
+// გამოცდილების საფეხურები და მათი საწყისი გზა
+export const EXPS: { id: Exp; title: string; path: string; desc: string }[] = [
+  { id: 'e0', title: '0–2 წელი', path: 'პირველი ნაბიჯები', desc: 'საფუძვლები, რომლებიც პირველ წლებში ყველაზე მეტად გჭირდება' },
+  { id: 'e1', title: '3–5 წელი', path: 'პრაქტიკის განმტკიცება', desc: 'საფუძვლების გამყარება და პრაქტიკის გაღრმავება' },
+  { id: 'e2', title: '6–15 წელი', path: 'გაღრმავება', desc: 'პრაქტიკის გაღრმავება და ექსპერტიზის დასაწყისი' },
+  { id: 'e3', title: '15 წელზე მეტი', path: 'ექსპერტიზა და მენტორობა', desc: 'ექსპერტიზა, კოლეგების მხარდაჭერა და ლიდერობა' },
+];
+export const RATINGS: [number, string, string][] = [
+  [1, 'ახლა ვიწყებ', 'ამ სფეროში ჯერ თავს დაუცველად ვგრძნობ'],
+  [2, 'საფუძვლები ვიცი', 'ძირითადს ვაკეთებ, მაგრამ ხშირად ვეჭვობ'],
+  [3, 'თავდაჯერებულად ვიყენებ', 'ჩემს კლასში სტაბილურად გამომდის'],
+  [4, 'სხვებსაც ვასწავლი', 'კოლეგებს ვურჩევ და ვეხმარები'],
+];
+export const LVL_NAMES: Record<Lvl, string> = { a: 'საფუძვლები', b: 'გაღრმავება', c: 'ექსპერტიზა' };
+const LV: Lvl[] = ['a', 'b', 'c'];
+// საწყისი დონე: სტრიქონი — თვითშეფასება (1–4), სვეტი — გამოცდილება (e0–e3)
+const MATRIX: Lvl[][] = [['a', 'a', 'a', 'a'], ['a', 'a', 'b', 'b'], ['a', 'b', 'b', 'c'], ['b', 'b', 'c', 'c']];
+export const levelFor = (exp: Exp, rating: number): Lvl => MATRIX[Math.min(4, Math.max(1, rating)) - 1][EXPS.findIndex(e => e.id === exp)];
+
+export const areasFor = (p: Profile): Area[] => CATALOG.paths[p.direction === 'special' ? 'special' : 'general'];
+export const expOf = (p: Profile) => EXPS.find(e => e.id === p.exp) || EXPS[1];
+export const rated = (p: Profile) => areasFor(p).every(a => p.self[a.id] >= 1);
+
+export interface PathItem { id: string; area: Area; lvl: Lvl; m: Module; l: LessonRef }
+
+// გზა: სუსტი სფეროები წინ და ორმაგი წონით; თითოეულ სფეროში საწყისი დონიდან ზემოთ
+export function buildPath(p: Profile): PathItem[] {
+  const list = areasFor(p).map((a, i) => ({ a, r: p.self[a.id] ?? 2, i })).sort((x, y) => x.r - y.r || x.i - y.i);
+  const qs = list.map(({ a, r }) => {
+    const from = LV.indexOf(levelFor(p.exp, r));
+    return { w: r <= 2 ? 2 : 1, q: LV.slice(from).flatMap(lv => a[lv].map(id => ({ id, area: a, lvl: lv }))) };
+  });
+  const out: PathItem[] = [];
+  while (qs.some(x => x.q.length)) for (const x of qs) for (let k = 0; k < x.w && x.q.length; k++) {
+    const it = x.q.shift()!; const f = findLesson(it.id); if (f) out.push({ ...it, ...f });
+  }
+  return out;
+}
+export const nextInPath = (path: PathItem[], st: AppState) => path.find(i => !st.done[i.id] && hasContent(i.id)) || null;

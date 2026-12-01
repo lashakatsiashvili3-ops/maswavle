@@ -2,12 +2,15 @@ export type Level = 'primary' | 'basic' | 'secondary';
 export type Role = 'subject' | 'primary' | 'mentor';
 export type Direction = 'general' | 'special';
 export type Mode = 'did' | 'know' | 'both';
+export type Exp = 'e0' | 'e1' | 'e2' | 'e3';
+export type Lvl = 'a' | 'b' | 'c';
+export interface Area { id: string; title: string; desc: string; color: string; a: string[]; b: string[]; c: string[] }
 
 export interface LessonRef { id: string; title: string }
 export interface Module { id: string; title: string; lessons: LessonRef[]; levels?: Level[]; std?: string; concepts?: string }
 export interface Subject { id: string; name: string; group: string; grades: string; news: string; levels: Level[]; did: Module[]; know: Module[]; misconceptions: string[] }
 export interface RolePath { id: string; title: string; intro: string; modules: Module[] }
-export interface Catalog { version: number; core: { id: string; title: string; modules: Module[] }; subjects: Subject[]; roles: RolePath[]; special: { tracks: { id: string; label: string; title: string; modules: Module[] }[] } }
+export interface Catalog { version: number; core: { id: string; title: string; modules: Module[] }; subjects: Subject[]; roles: RolePath[]; special: { tracks: { id: string; label: string; title: string; modules: Module[] }[] }; paths: { general: Area[]; special: Area[] } }
 
 export type Exercise =
   | { k: 'mc' | 'sc' | 'two' | 'gap'; q: string; o: string[]; a: number; e: string }
@@ -20,7 +23,7 @@ export type Exercise =
 
 export interface LessonContent { draft?: boolean; goal?: string; std?: string; card?: string; ex: Exercise[]; ch?: string; src?: string }
 
-export interface Profile { direction: Direction; role: Role; subjects: string[]; main: string | null; levels: Level[]; mode: Mode; goal: number; unlockAll: boolean }
+export interface Profile { direction: Direction; role: Role; subjects: string[]; main: string | null; levels: Level[]; mode: Mode; goal: number; unlockAll: boolean; exp: Exp; self: Record<string, number> }
 export interface JournalEntry { id: number; lesson: string; lt: string; ch: string; note: string; date: string; tried: boolean; ref: string }
 export interface AppState {
   v: 1; updatedAt: number; profile: Profile | null;

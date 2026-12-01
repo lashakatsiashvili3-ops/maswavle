@@ -4,9 +4,10 @@ import { readyCount, subjectById, SUBJECTS_ON, totalCount } from '../catalog';
 import { BADGES, earned } from '../state';
 import type { SyncStatus } from '../storage';
 import { Milestone } from './Icons';
+import { areasFor, expOf, RATINGS } from '../path';
 import AccountBox from './AccountBox';
 import type { Account, AccountInfo } from '../account';
-import { DIRECTIONS, DirectionPicker, GoalPicker, LevelPicker, ModePicker, ROLES, RolePicker, SubjectPicker } from './Settings';
+import { DIRECTIONS, DirectionPicker, ExpPicker, SelfPicker, GoalPicker, LevelPicker, ModePicker, ROLES, RolePicker, SubjectPicker } from './Settings';
 
 interface Props { state: AppState; update: (f: (s: AppState) => AppState) => void; sync: SyncStatus; acc: AccountInfo; account: Account | null; reset: () => void; toast: (m: string) => void }
 const SYNC: Record<SyncStatus, string> = { local: 'პროგრესი ინახება ამ მოწყობილობაზე', connecting: 'ღრუბელთან დაკავშირება…', cloud: 'პროგრესი სინქრონიზებულია ღრუბელთან', error: 'სინქრონიზაცია ვერ მოხერხდა; პროგრესი ინახება ამ მოწყობილობაზე' };
@@ -27,9 +28,11 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
     ['subjects', 'საგნები', p.subjects.map(id => subjectById(id)?.name + (id === p.main && p.subjects.length > 1 ? ' (ძირითადი)' : '')).join(', ') || 'არ არის არჩეული'],
     ['levels', 'საფეხური', p.levels.map(l => ({ primary: 'დაწყებითი', basic: 'საბაზო', secondary: 'საშუალო' }[l])).join(', ')],
     ['mode', 'ბილიკის რეჟიმი', { both: 'ორივე ერთად', did: 'საგნის დიდაქტიკა', know: 'საგნობრივი ცოდნა' }[p.mode]],
+    ['exp', 'სამუშაო გამოცდილება', expOf(p).title + ' · გზა „' + expOf(p).path + '“'],
+    ['self', 'კომპეტენციის თვითშეფასება', areasFor(p).every(a => p.self[a.id]) ? 'შევსებულია' : 'შესავსებია'],
     ['goal', 'დღის მიზანი', p.goal + ' ქულა'],
   ];
-  const rows = special ? rows0.filter(r => ['dir', 'levels', 'goal'].includes(r[0])) : SUBJECTS_ON ? rows0 : rows0.filter(r => ['dir', 'goal'].includes(r[0]));
+  const rows = rows0.filter(r => ['dir', 'exp', 'self', 'goal'].includes(r[0]) || (!special && SUBJECTS_ON && r[0] !== 'levels'));
 
   return <div>
     <h1 className="pg">ჩემი პროფილი</h1>
@@ -51,6 +54,8 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
         {k === 'subjects' && <SubjectPicker p={p} set={setP} />}
         {k === 'levels' && <LevelPicker value={p.levels} onChange={levels => levels.length ? setP({ levels }) : toast('მინიმუმ ერთი საფეხური უნდა იყოს არჩეული')} />}
         {k === 'mode' && <ModePicker value={p.mode} onChange={mode => setP({ mode })} />}
+        {k === 'exp' && <ExpPicker value={p.exp} onChange={exp => setP({ exp })} />}
+        {k === 'self' && <SelfPicker p={p} set={setP} />}
         {k === 'goal' && <GoalPicker value={p.goal} onChange={goal => setP({ goal })} />}
       </div>}
     </div>)}
@@ -61,6 +66,10 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
       <div className="panel">{p.subjects.map(id => { const s = subjectById(id)!; const mods = [...s.did, ...s.know]; const r = readyCount(mods), t = totalCount(mods);
         return <div className="ur" key={id}><span>{s.name}</span><span className="mut tr">{r} / {t} მზა</span><div className="bar"><i style={{ width: (t ? r / t * 100 : 0) + '%' }} /></div></div>; })}
         <p className="small mut">საგნობრივი ბილიკების სტრუქტურა მზადაა; გაკვეთილები ეტაპობრივად ემატება.</p></div></>}
+
+    <h2 className="sec">კომპეტენციის პროფილი</h2>
+    <div className="panel">{areasFor(p).map(a => { const ids = [...a.a, ...a.b, ...a.c]; const d = ids.filter(i => state.done[i]).length;
+      return <div className="ur" key={a.id}><span><i className="dot" style={{ background: a.color }} aria-hidden="true" />{a.title}</span><span className="mut tr">{RATINGS.find(r => r[0] === p.self[a.id])?.[1] ?? 'შეუფასებელი'} · {d} / {ids.length}</span><div className="bar"><i style={{ width: (d / ids.length * 100) + '%' }} /></div></div>; })}</div>
 
     <h2 className="sec">ეტაპები ({e.length} / {BADGES.length})</h2>
     <div className="badges">{BADGES.map(b => <div key={b.id} className={'bd' + (e.includes(b.id) ? '' : ' no')}><Milestone on={e.includes(b.id)} /><div><b>{b.title}</b><span>{b.desc}</span></div></div>)}</div>

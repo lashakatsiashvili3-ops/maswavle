@@ -1,6 +1,8 @@
 // არჩევანის ბლოკები, რომლებიც პირველ ნაბიჯებშიც და პროფილშიც გამოიყენება
 import { useState } from 'react';
 import { CATALOG, LEVEL_NAMES } from '../catalog';
+import { EXPS, RATINGS, areasFor } from '../path';
+import type { Exp } from '../types';
 import type { Direction, Level, Mode, Profile, Role } from '../types';
 
 export const ROLES: { id: Role; title: string; desc: string }[] = [
@@ -72,4 +74,19 @@ export function GoalPicker({ value, onChange }: { value: number; onChange: (g: n
   return <div className="choices row4">{GOALS.map(([g, t]) =>
     <button key={g} className={'choice' + (value === g ? ' on' : '')} aria-pressed={value === g} onClick={() => onChange(g)}>
       <i className="radio" /><span className="ct"><b>{t}</b><span>{g} ქულა დღეში</span></span></button>)}</div>;
+}
+
+export function ExpPicker({ value, onChange }: { value: Exp; onChange: (e: Exp) => void }) {
+  return <div className="choices row4">{EXPS.map(e =>
+    <button key={e.id} className={'choice' + (value === e.id ? ' on' : '')} aria-pressed={value === e.id} onClick={() => onChange(e.id)}>
+      <i className="radio" /><span className="ct"><b>{e.title}</b><span>{e.path}</span></span></button>)}</div>;
+}
+
+// თვითშეფასება სფეროების მიხედვით: 1–4 შკალა
+export function SelfPicker({ p, set }: { p: Profile; set: (x: Partial<Profile>) => void }) {
+  return <div className="selfs">{areasFor(p).map(a => <div key={a.id} className="selfrow">
+    <div className="selfh"><i style={{ background: a.color }} aria-hidden="true" /><div><b>{a.title}</b><span className="mut small">{a.desc}</span></div></div>
+    <div className="seg2" role="group" aria-label={a.title}>{RATINGS.map(([v, t, d]) =>
+      <button key={v} title={d} aria-pressed={p.self[a.id] === v} className={p.self[a.id] === v ? 'on' : ''} onClick={() => set({ self: { ...p.self, [a.id]: v } })}>{t}</button>)}</div>
+  </div>)}</div>;
 }

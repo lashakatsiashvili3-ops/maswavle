@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { Profile } from '../types';
 import { SUBJECTS_ON, subjectById } from '../catalog';
-import { DirectionPicker, GoalPicker, LevelPicker, ModePicker, RolePicker, SubjectPicker } from './Settings';
+import { DirectionPicker, ExpPicker, GoalPicker, LevelPicker, ModePicker, RolePicker, SelfPicker, SubjectPicker } from './Settings';
+import { areasFor, buildPath, expOf, LVL_NAMES, rated } from '../path';
 import { LeafMark, Tree } from './Icons';
 import AccountBox from './AccountBox';
 import type { Account, AccountInfo } from '../account';
@@ -9,7 +10,7 @@ import type { Account, AccountInfo } from '../account';
 export default function Onboarding({ onDone, acc, account }: { onDone: (p: Profile) => void; acc: AccountInfo; account: Account | null }) {
   const [login, setLogin] = useState(false);
   const [step, setStep] = useState(0);
-  const [p, setP] = useState<Profile>({ direction: 'general', role: 'subject', subjects: [], main: null, levels: [], mode: 'both', goal: 20, unlockAll: false });
+  const [p, setP] = useState<Profile>({ direction: 'general', role: 'subject', subjects: [], main: null, levels: [], mode: 'both', goal: 20, unlockAll: false, exp: 'e1', self: {} });
   const set = (x: Partial<Profile>) => setP(o => ({ ...o, ...x }));
   const special = p.direction === 'special';
 
@@ -20,9 +21,12 @@ export default function Onboarding({ onDone, acc, account }: { onDone: (p: Profi
     { key: 'subj', t: 'რომელ საგანს ასწავლი?', d: 'შეგიძლია რამდენიმე აირჩიო. პირველი არჩეული ძირითადი საგანი იქნება.', ok: p.role !== 'subject' || p.subjects.length > 0, body: <SubjectPicker p={p} set={set} /> },
     { key: 'lvl', t: 'რომელ საფეხურზე მუშაობ?', d: special ? 'მასალის მაგალითები საფეხურის მიხედვით შეირჩევა.' : 'საგნობრივი ცოდნის მოდულები საფეხურის მიხედვით შეირჩევა.', ok: p.levels.length > 0, body: <LevelPicker value={p.levels} onChange={levels => set({ levels })} /> },
     { key: 'mode', t: 'რა გინდა, რომ ისწავლო?', d: 'საერთო პედაგოგიური ბირთვი ყველასთვის ხელმისაწვდომია. რეჟიმს ნებისმიერ დროს შეცვლი პროფილში.', ok: true, body: <ModePicker value={p.mode} onChange={mode => set({ mode })} /> },
+    { key: 'exp', t: 'რამდენი ხანია ასწავლი?', d: 'გამოცდილება განსაზღვრავს, რა სიღრმიდან დაიწყება შენი გზა.', ok: true, body: <ExpPicker value={p.exp} onChange={exp => set({ exp })} /> },
+    { key: 'self', t: 'როგორ აფასებ საკუთარ კომპეტენციას?', d: 'შეაფასე თითოეული სფერო. სწორი ან არასწორი პასუხი არ არსებობს: შენი გზა სუსტ სფეროებს წინ წამოწევს და ძლიერებში ღრმა საკითხებით დაიწყება.', ok: rated(p), body: <SelfPicker p={p} set={set} /> },
+    { key: 'path', t: 'შენი გზა: ' + expOf(p).path, d: 'საერთო პედაგოგიური ბირთვი, მორგებული შენს გამოცდილებასა და თვითშეფასებაზე. გზას ნებისმიერ დროს შეცვლი პროფილში.', ok: true, body: <PathSummary p={p} /> },
     { key: 'goal', t: 'დღის მიზანი', d: 'ერთი გაკვეთილი დაახლოებით ათი ქულაა.', ok: true, body: <GoalPicker value={p.goal} onChange={goal => set({ goal })} /> },
   ];
-  const steps = special ? all.filter(s => ['hello', 'dir', 'lvl', 'goal'].includes(s.key)) : SUBJECTS_ON ? all : all.filter(s => ['hello', 'dir', 'goal'].includes(s.key));
+  const steps = special ? all.filter(s => ['hello', 'dir', 'exp', 'self', 'path', 'goal'].includes(s.key)) : all.filter(s => ['hello', 'dir', 'exp', 'self', 'path', 'goal'].includes(s.key) || (SUBJECTS_ON && !['exp', 'self', 'path'].includes(s.key)));
   const s = steps[Math.min(step, steps.length - 1)];
   const next = () => {
     if (s.key === 'subj' && p.levels.length === 0 && p.main) {
@@ -47,5 +51,17 @@ export default function Onboarding({ onDone, acc, account }: { onDone: (p: Profi
         <button className="btn" disabled={!s.ok} onClick={next}>{step === 0 ? 'დავიწყოთ' : step === steps.length - 1 ? 'ბილიკის შექმნა' : 'გაგრძელება'}</button>
       </div>
     </div>
+  </div>;
+}
+
+// შეჯამება: საიდან იწყება გზა თითოეულ სფეროში
+function PathSummary({ p }: { p: Profile }) {
+  const path = buildPath(p);
+  const first = (id: string) => path.find(i => i.area.id === id)?.lvl;
+  const list = areasFor(p).map(a => ({ a, r: p.self[a.id] ?? 2 })).sort((x, y) => x.r - y.r);
+  return <div className="psum">
+    {list.map(({ a, r }) => <div key={a.id} className="psrow"><i style={{ background: a.color }} aria-hidden="true" /><span><b>{a.title}</b>
+      <em>{r <= 2 ? 'პრიორიტეტი · ' : ''}იწყება: {LVL_NAMES[first(a.id) ?? 'a']}</em></span></div>)}
+    <p className="mut small">გზაში {path.length} გაკვეთილია. სუსტი სფეროების გაკვეთილები უფრო ხშირად შეგხვდება.</p>
   </div>;
 }
