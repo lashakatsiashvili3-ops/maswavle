@@ -14,7 +14,7 @@ const shuffle = <T,>(a: T[]): T[] => { a = a.slice(); for (let i = a.length - 1;
 const PTS = { g: 3, o: 1, b: 0 } as const;
 const QL = { g: 'საუკეთესო არჩევანი', o: 'ნაწილობრივ გამართლებული', b: 'ჯობდა სხვა გზა' } as const;
 const parse = (fx: string) => Object.fromEntries(fx.split(' ').map(x => [x[0], Number(x.slice(1))])) as Record<string, number>;
-const KEYS = ['ა', 'ბ', 'გ'];
+const KEYS = ['ა', 'ბ', 'გ', 'დ'];
 
 // კლასის სიმულაცია: სცენები, არჩევანი, მაჩვენებლების რეაქცია და მენტორის უკუკავშირი
 export default function Sim({ sim, color, state, update, onClose }: Props) {

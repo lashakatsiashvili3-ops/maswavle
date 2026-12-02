@@ -73,6 +73,17 @@ for (const [dir, list] of Object.entries(PATHS.areas)) {
 
 // სტატუსი: ყველა გაკვეთილი სამუშაო ვერსიაა, სანამ მისი id tools/approved.json-ში არ ჩაიწერება
 const approved = new Set(require('./approved.json'));
+// ვარიანტების გადამუშავება (tools/opts/*.cjs): ოთხი ვარიანტი, პირველი სწორია და გაკვეთილში ირევა
+for (const f of fs.readdirSync(path.join(__dirname, 'opts')).filter(f => f.endsWith('.cjs')).sort()) {
+  const ov = require(path.join(__dirname, 'opts', f));
+  for (const [key, v] of Object.entries(ov)) {
+    const [id, i] = key.split('#'); const x = lessons[id]?.ex?.[+i];
+    if (!x || !x.o) throw new Error('ვარიანტის გადამუშავება ვერ მოიძებნა: ' + key);
+    if (v.p) { for (const [j, t] of Object.entries(v.p)) { if (!x.o[+j] || +j === 0) throw new Error('არასწორი ჩანაცვლება: ' + key); x.o[+j] = t; } continue; }
+    if (v.o.length !== 4) throw new Error('ოთხი ვარიანტი უნდა იყოს: ' + key);
+    x.o = v.o; x.a = 0; if (v.k) x.k = v.k; if (v.q) x.q = v.q; if (v.e) x.e = v.e;
+  }
+}
 Object.keys(lessons).forEach(id => { lessons[id].draft = !approved.has(id); });
 
 // შინაარსის მდგომარეობის ანგარიში
