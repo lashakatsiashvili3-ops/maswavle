@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AppState, LessonRef, Module } from '../types';
 import { hasContent, isOpen, LESSONS, readyCount, totalCount, tracksFor } from '../catalog';
 import type { Track } from '../catalog';
-import { buildPath, expOf, LVL_NAMES, rated, story } from '../path';
+import { buildPath, expOf, rated, story } from '../path';
 import type { Chapter } from '../path';
 import type { Sim } from '../content/sims';
 import type { PathItem } from '../path';
@@ -51,35 +51,39 @@ export default function PathView({ state, openLesson, practice, quick, openGift,
     toast(`ფარანი აინთო: თავი ${c.n} გაიხსნა`);
     openSim(c.sim, c.area.color);
   };
-  const say = !cur ? 'მთელი გზა გაიარე! გაიმეორე ვარჯიშით ან სწრაფი რაუნდით და ნებისმიერი სცენა თავიდან სცადე.'
-    : cur.kind === 'sim' ? cur.ch.sim.hook
-    : `შემდეგი გაჩერება: „${cur.it.l.title}“. ${cur.it.area.title}, ${LVL_NAMES[cur.it.lvl].toLowerCase()}. დაახლოებით ${mins(cur.it.id)} წუთი.`;
+  const goalPct = Math.min(1, state.tXp / Math.max(1, p.goal));
+  const doneSims = chapters.filter(c => c.done).length;
+  const curTitle = !cur ? 'მთელი გზა გავლილია' : cur.kind === 'sim' ? cur.ch.sim.title : cur.it.l.title;
+  const curMeta = !cur ? null : cur.kind === 'sim' ? <><StarIco s={13} /> სცენა · თავი {cur.ch.n}</> : <><ClockSm /> {mins(cur.it.id)} წუთი</>;
 
   return <div className="home">
     <section className="ph">
-      <p className="eyebrow">{chap ? `თავი ${chap.n} · ${chap.title}` : 'სასწავლო წელი დასრულდა'}</p>
+      {chap && <span className="ph-chip"><StarIco s={12} /> თავი {chap.n} · {chap.title.split(':')[0]}</span>}
       <h1>{expOf(p).path}</h1>
       <LevelLine xp={state.xp} />
-      {!rated(p) && <p className="note">შეაფასე საკუთარი კომპეტენცია, რომ გზა შენზე მორგებული იყოს. <button className="linkbtn" onClick={goProfile}>შეფასება</button></p>}
+      {!rated(p) && <button className="ph-note" onClick={goProfile}><Spark /> შეაფასე საკუთარი კომპეტენცია <Arrow /></button>}
     </section>
 
     <NightPath stops={stops} ci={ci} go={go} />
 
     <section className="sheet">
-      <div className="sh-talk"><Mentor /><div><b>მენტორი მასწავლებელი</b><p>{say}</p></div></div>
+      <div className="sh-talk"><Mentor /><div className="sh-bub"><b>{!cur ? 'ყოჩაღ!' : cur.kind === 'sim' ? 'შემდეგი სცენა' : 'შემდეგი გაჩერება'}</b><p>{curTitle}</p>{curMeta && <span className="sh-meta">{curMeta}</span>}</div></div>
       {cur ? <button className="btn wide" onClick={() => go(cur)}>{cur.kind === 'sim' ? 'სცენის დაწყება' : 'გზის გაგრძელება'} <Arrow /></button>
         : <button className="btn wide" onClick={quick}>სწრაფი რაუნდი <Arrow /></button>}
-      <div className="sh-row"><span>დღის მიზანი: {state.tXp} / {p.goal} შუქი</span><span>გზა: {doneIn} / {path.length} გაკვეთილი</span></div>
-      <div className="sh-acts"><button onClick={practice}>ვარჯიში</button><button onClick={quick}>სწრაფი რაუნდი</button></div>
+      <div className="sh-stats">
+        <div className="sh-st" aria-label={`დღის მიზანი: ${state.tXp} / ${p.goal} შუქი`}><Ring v={goalPct} c="#e39a2d"><Sun /></Ring><span><b>{state.tXp} / {p.goal}</b><small>დღის მიზანი</small></span></div>
+        <div className="sh-st" aria-label={`გზა: ${doneIn} / ${path.length} გაკვეთილი`}><Ring v={path.length ? doneIn / path.length : 0} c="#8f5f9e"><Flag /></Ring><span><b>{doneIn} / {path.length}</b><small>გაკვეთილი</small></span></div>
+      </div>
+      <div className="sh-acts"><button onClick={practice}><RepeatIco /> ვარჯიში</button><button onClick={quick}><BoltIco /> სწრაფი რაუნდი</button></div>
     </section>
 
     <Quests state={state} openGift={openGift} />
 
-    <h2 className="sec">კლასის სიმულაციები</h2>
-    <div className="sims">{chapters.map(c => <button key={c.sim.id} className={'simcard' + (c.open ? '' : c.ready ? ' ready' : ' soon')} style={{ background: c.area.color }} onClick={() => openChapter(c)}>
-      <span className="sc-k">თავი {c.n} · {c.area.title}</span>
+    <div className="allhead"><h2 className="sec">კლასის სიმულაციები</h2><span className="mut small">{doneSims} / {chapters.length}</span></div>
+    <div className="sims" role="list">{chapters.map(c => <button role="listitem" key={c.sim.id} className={'simcard' + (c.done ? ' done' : c.open ? ' open' : c.ready ? ' ready' : ' soon')} style={{ ['--ac' as string]: c.area.color }} onClick={() => openChapter(c)} aria-label={`თავი ${c.n}: ${c.sim.title}`}>
+      <span className="sc-art"><Scene n={c.n} /><span className="sc-n">{c.n}</span>
+        <em className="sc-st">{c.done ? <span className="sc-stars">{'★'.repeat(stars(state.sims![c.sim.id].score))}</span> : c.open ? 'ახალი' : c.ready ? <><Spark /> {COST.chapter}</> : <LockSm />}</em></span>
       <span className="sc-t">{c.sim.title}</span>
-      <span className="sc-f"><span>{c.sim.place}</span><em>{c.done ? '★'.repeat(stars(state.sims![c.sim.id].score)) : c.open ? 'ახალი' : c.ready ? `ანთება · ${COST.chapter} შუქი` : <LockSm />}</em></span>
     </button>)}</div>
 
     <div className="allhead"><h2 className="sec">ყველა გაკვეთილი</h2><button className="btn quiet sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'დამალვა' : 'ჩვენება'}</button></div>
@@ -87,18 +91,47 @@ export default function PathView({ state, openLesson, practice, quick, openGift,
   </div>;
 }
 
-// ღამის ბილიკი: ორი გავლილი გაჩერება, მიმდინარე ფარანი და ოთხი მომდევნო
+// პატარა ვიზუალური ელემენტები
+const Ring = ({ v, c, children }: { v: number; c: string; children: React.ReactNode }) => {
+  const r = 19, L = 2 * Math.PI * r;
+  return <span className="rg"><svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r={r} fill="none" stroke="#eadccd" strokeWidth="5" /><circle cx="23" cy="23" r={r} fill="none" stroke={c} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${L * v} ${L}`} transform="rotate(-90 23 23)" /></svg><span>{children}</span></span>;
+};
+const Sun = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>;
+const Flag = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>;
+const RepeatIco = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3" /></svg>;
+const BoltIco = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>;
+const Spark = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" /></svg>;
+// სიმულაციის სცენა: დაფა, მასწავლებელი და მერხები (ვარიაცია თავის ნომრით)
+function Scene({ n }: { n: number }) {
+  const v = n % 4;
+  return <svg className="scene" viewBox="0 0 120 72" aria-hidden="true">
+    <rect x="14" y="8" width="58" height="30" rx="3" fill="rgba(22,35,58,.82)" />
+    <path d={['M22 18h30M22 25h22', 'M22 30l10-10 8 6 12-12', 'M24 16h8v8h-8zM40 16h8v8h-8z', 'M22 22c6-8 14 8 22 0s14 8 22 0'][v]} stroke="#ffcf85" strokeWidth="2" fill="none" strokeLinecap="round" />
+    <circle cx="90" cy="22" r="7" fill="#ffe0c2" /><path d="M80 46c1-9 5-14 10-14s9 5 10 14z" fill="#2a1d3d" />
+    {[0, 1, 2].map(i => <g key={i}><circle cx={26 + i * 30} cy="52" r="5" fill="rgba(255,255,255,.85)" /><rect x={16 + i * 30} y="60" width="20" height="6" rx="2" fill="rgba(22,35,58,.55)" /></g>)}
+  </svg>;
+}
+
+// ღამის ბილიკი: ორი გავლილი გაჩერება, მიმდინარე ფარანი და ოთხი მომდევნო.
+// წარწერა მხოლოდ მიმდინარე გაჩერებას აქვს; დანარჩენზე შეხებით პატარა ბარათი იხსნება.
 function NightPath({ stops, ci, go }: { stops: Stop[]; ci: number; go: (x: Stop) => void }) {
   const c = ci < 0 ? stops.length - 1 : ci;
   const from = Math.max(0, c - 2), win = stops.slice(from, Math.min(stops.length, c + 5));
-  const H = 92, n = win.length, h = n * H + 30;
-  const pos = win.map((_, i) => ({ x: (from + i) % 2 ? 72 : 28, y: h - 40 - i * H }));
+  const [pick, setPick] = useState<number | null>(null);
+  const H = 84, n = win.length, h = n * H + 30;
+  const pos = win.map((_, i) => ({ x: (from + i) % 2 ? 70 : 30, y: h - 40 - i * H }));
   const d = pos.map((q, i) => i === 0 ? `M ${q.x * 3.6} ${q.y}` : `C ${pos[i - 1].x * 3.6} ${pos[i - 1].y - H / 2}, ${q.x * 3.6} ${q.y + H / 2}, ${q.x * 3.6} ${q.y}`).join(' ');
   const doneUpto = win.findIndex(x => !x.done); const dk = doneUpto < 0 ? n - 1 : doneUpto;
   const dDone = pos.slice(0, dk + 1).map((q, i, a) => i === 0 ? `M ${q.x * 3.6} ${q.y}` : `C ${a[i - 1].x * 3.6} ${a[i - 1].y - H / 2}, ${q.x * 3.6} ${q.y + H / 2}, ${q.x * 3.6} ${q.y}`).join(' ');
-  const stars = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ l: (i * 37) % 100, t: (i * 53) % 100, d: (i % 5) * .6 })), []);
-  return <section className="night" style={{ height: h }} aria-label="შენი გზა">
-    {stars.map((s, i) => <i key={i} className="star" style={{ left: s.l + '%', top: s.t + '%', animationDelay: s.d + 's' }} aria-hidden="true" />)}
+  const starsBg = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ l: (i * 37) % 100, t: (i * 53) % 100, d: (i % 5) * .6 })), []);
+  const info = (x: Stop) => {
+    const title = x.kind === 'lesson' ? x.it.l.title : x.ch.sim.title;
+    const kind = x.kind === 'lesson' ? x.it.area.title : `სიმულაცია · თავი ${x.ch.n}`;
+    const color = x.kind === 'lesson' ? x.it.area.color : x.ch.area.color;
+    return { title, kind, color };
+  };
+  return <section className="night" style={{ height: h }} aria-label="შენი გზა" onClick={e => { if (e.target === e.currentTarget) setPick(null); }}>
+    {starsBg.map((s, i) => <i key={i} className="star" style={{ left: s.l + '%', top: s.t + '%', animationDelay: s.d + 's' }} aria-hidden="true" />)}
     <svg className="road" viewBox={`0 0 360 ${h}`} preserveAspectRatio="none" aria-hidden="true">
       <path d={d} fill="none" stroke="#4a3558" strokeWidth="22" strokeLinecap="round" />
       {dk > 0 && <path d={dDone} fill="none" stroke="#ffb547" strokeWidth="4" strokeLinecap="round" strokeDasharray="2 10" />}
@@ -106,16 +139,20 @@ function NightPath({ stops, ci, go }: { stops: Stop[]; ci: number; go: (x: Stop)
     {win.map((x, i) => {
       const q = pos[i], isCur = from + i === ci, st = x.done ? 'done' : isCur ? 'cur' : 'next';
       const lock = x.kind === 'sim' && !x.ch.open && !x.done;
-      const ready = x.kind === 'sim' && x.ch.ready;
-      const title = x.kind === 'lesson' ? x.it.l.title : 'სიმულაცია: ' + x.ch.sim.title;
-      const sub = isCur ? (ready ? `ფარნის ანთება · ${COST.chapter} შუქი` : 'შენ აქ ხარ') : x.done ? 'გავლილია' : x.kind === 'lesson' ? x.it.area.title : `თავი ${x.ch.n}`;
+      const inf = info(x);
       return <div key={i}>
-        <button className={`nd ${st}${x.kind === 'sim' ? ' sim' : ''}${lock ? ' lock' : ''}`} style={{ left: q.x + '%', top: q.y }} aria-label={`${title} · ${sub}`} onClick={() => go(x)}>
+        <button className={`nd ${st}${x.kind === 'sim' ? ' sim' : ''}${lock ? ' lock' : ''}`} style={{ left: q.x + '%', top: q.y, ...(st === 'next' && x.kind === 'lesson' ? { borderColor: inf.color } : {}) }}
+          aria-label={`${inf.title} · ${x.done ? 'გავლილია' : isCur ? 'შენ აქ ხარ' : inf.kind}`} onClick={() => isCur ? go(x) : setPick(pick === i ? null : i)}>
           {x.done ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
             : isCur ? (x.kind === 'sim' ? <StarIco s={26} /> : <Lantern />)
-            : x.kind === 'sim' ? <StarIco s={16} /> : null}
+            : x.kind === 'sim' ? (lock ? <LockSm /> : <StarIco s={16} />) : <i className="dot" style={{ background: inf.color }} />}
         </button>
-        <span className={`nl ${st} ${q.x < 50 ? 'r' : 'l'}`} style={{ top: q.y, ...(q.x < 50 ? { left: 'calc(28% + 40px)' } : { right: 'calc(28% + 40px)' }) }}><b>{sub}</b>{title}</span>
+        {isCur && <span className={`nl cur ${q.x < 50 ? 'r' : 'l'}`} style={{ top: q.y, ...(q.x < 50 ? { left: 'calc(30% + 44px)' } : { right: 'calc(30% + 44px)' }) }}><b>შენ აქ ხარ</b>{inf.title}</span>}
+        {pick === i && !isCur && <div className={`npop ${q.x < 50 ? 'r' : 'l'}`} style={{ top: q.y, ...(q.x < 50 ? { left: 'calc(30% + 30px)' } : { right: 'calc(30% + 30px)' }) }} role="dialog" aria-label={inf.title}>
+          <span className="np-k"><i style={{ background: inf.color }} />{inf.kind}</span>
+          <b>{inf.title}</b>
+          <button className="btn sm" onClick={() => { setPick(null); go(x); }}>{x.done ? 'გამეორება' : lock ? 'როგორ გაიხსნება?' : 'დაწყება'}</button>
+        </div>}
       </div>;
     })}
   </section>;
@@ -171,28 +208,35 @@ const QI: Record<Quest['icon'], string> = {
 };
 const QBG = ['#d9f2e6', '#fde7d4', '#dceafe'], QC = ['#4fb88d', '#f2a65a', '#6f9ce6'];
 
-// დონე: სახელი და ზოლი
+// დონე: სახელი, ზოლი და დარჩენილი შუქი
 function LevelLine({ xp }: { xp: number }) {
   const L = levelOf(xp);
-  return <div className="lvline"><b>{L.title}</b><div className="pbar" aria-hidden="true"><i style={{ width: L.pct * 100 + '%' }} /></div><span className="mut small">{L.to === null ? 'უმაღლესი დონე' : `შემდეგ დონემდე ${L.left} შუქი`}</span></div>;
+  return <div className="lvline" aria-label={L.to === null ? L.title + ' · უმაღლესი დონე' : `${L.title} · შემდეგ დონემდე ${L.left} შუქი`}>
+    <span className="lv-b">{L.n}</span><b>{L.name}</b><div className="pbar" aria-hidden="true"><i style={{ width: L.pct * 100 + '%' }} /></div>
+    <span className="lv-left" aria-hidden="true">{L.to === null ? '★' : <>+{L.left} <LanternSm /></>}</span></div>;
 }
+const LanternSm = () => <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2h6v2h1l1 4v10a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3V8l1-4h1z" /></svg>;
 
-// დღის სამი ამოცანა და საჩუქარი
+// დღის სამი ამოცანა და საჩუქარი: სამი ფილა პროგრესის რგოლით
 function Quests({ state, openGift }: { state: AppState; openGift: () => void }) {
   const qv = questView(state, true);
   return <section className="panel quests">
     <div className="pp-top"><b>დღის ამოცანები</b><span className="mut small">{qv.done} / 3</span></div>
-    {qv.list.map((q, k) => <div className={'qrow' + (q.ok ? ' ok' : '')} key={q.id}>
-      <span className="qi" style={{ background: QBG[k] }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16233a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={q.ok ? 'M5 13l4 4L19 7' : QI[q.icon]} /></svg></span>
-      <span className="qt"><span>{q.title}</span><span className="pbar" aria-hidden="true"><i style={{ width: q.v / q.target * 100 + '%', background: QC[k] }} /></span></span>
-      <span className="qn">{q.v} / {q.target}</span>
-    </div>)}
-    {qv.got ? <p className="qgift done">საჩუქარი გახსნილია. ხვალ ახალი ამოცანები დაგხვდება.</p>
-      : qv.all ? <button className="btn mint qgift-btn" onClick={openGift}><GiftIcon /> საჩუქრის გახსნა: {GIFT} შუქი</button>
-      : <p className="qgift"><GiftIcon /> სამივეს შესრულებაზე საჩუქრის ყუთი გაიხსნება</p>}
+    <div className="qtiles">{qv.list.map((q, k) => {
+      const r = 20, L = 2 * Math.PI * r, v = Math.min(1, q.v / q.target);
+      return <div className={'qtile' + (q.ok ? ' ok' : '')} key={q.id} aria-label={`${q.title}: ${q.v} / ${q.target}`}>
+        <span className="qring"><svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r={r} fill={QBG[k]} stroke="rgba(255,255,255,.12)" strokeWidth="4" /><circle cx="26" cy="26" r={r} fill="none" stroke={QC[k]} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${L * v} ${L}`} transform="rotate(-90 26 26)" /></svg>
+          <svg className="qic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16233a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={q.ok ? 'M5 13l4 4L19 7' : QI[q.icon]} /></svg></span>
+        <span className="qt">{q.title}</span>
+        <span className="qn">{q.v} / {q.target}</span>
+      </div>;
+    })}
+      <button className={'qbox' + (qv.all && !qv.got ? ' on' : '') + (qv.got ? ' got' : '')} onClick={openGift} disabled={!qv.all || qv.got} aria-label={qv.got ? 'საჩუქარი გახსნილია' : qv.all ? `საჩუქრის გახსნა: ${GIFT} შუქი` : 'სამივე ამოცანის შესრულებაზე საჩუქარი გაიხსნება'}>
+        <GiftIcon /><span>{qv.got ? 'საჩუქარი გახსნილია' : qv.all ? `საჩუქრის გახსნა · ${GIFT} შუქი` : `სამივეს შესრულებაზე · ${GIFT} შუქი`}</span></button>
+    </div>
   </section>;
 }
-const GiftIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z" /></svg>;
+const GiftIcon = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z" /></svg>;
 
 const stars = (sc: number) => sc >= 8 ? 3 : sc >= 5 ? 2 : 1;
 

@@ -19,6 +19,7 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
   const p = state.profile!;
   const [edit, setEdit] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [bsel, setBsel] = useState<string | null>(null);
   const setP = (x: Partial<Profile>) => update(s => ({ ...s, profile: { ...s.profile!, ...x } }));
   const e = earned(state);
   const tried = state.journal.filter(j => j.tried).length;
@@ -43,15 +44,15 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
       <div className="rw-lvl-h"><b>{L.title}</b><span className="mut small">{L.to === null ? 'უმაღლესი დონე' : `შემდეგ დონემდე ${L.left} შუქი`}</span></div>
       <div className="rw-bar" aria-hidden="true"><i style={{ ['--from' as any]: '0%', ['--to' as any]: L.pct * 100 + '%' }} /></div>
     </div>; })()}
-    <div className="grid">
-      <div className="tile"><b>{doneN}</b><span>ანთებული ფანჯარა სკოლაში</span></div>
-      <div className="tile"><b>{balance(state)}</b><span>შუქი (სულ დაგროვებული: {state.xp})</span></div>
-      <div className="tile"><b>{state.streak}</b><span>დღე ზედიზედ (საუკეთესო: {state.best})</span></div>
-      <div className="tile"><b>{state.perfect}</b><span>უშეცდომო გაკვეთილი</span></div>
-      <div className="tile"><b>{tried}</b><span>კლასში გამოცდილი გამოწვევა</span></div>
-      <div className="tile"><b>{state.cb ?? 0}</b><span>საუკეთესო: სწორი პასუხები ზედიზედ</span></div>
-      <div className="tile"><b>{state.rb ?? 0}</b><span>საუკეთესო შედეგი სწრაფ რაუნდში</span></div>
-    </div>
+    <div className="stats2">{([
+      ['win', doneN, 'ანთებული ფანჯარა', '#ffcf85'],
+      ['lamp', balance(state), `შუქი · სულ ${state.xp}`, '#ffb547'],
+      ['cal', state.streak, `დღე ზედიზედ · საუკეთესო ${state.best}`, '#ff8f6b'],
+      ['star', state.perfect, 'უშეცდომო გაკვეთილი', '#7fd1ae'],
+      ['class', tried, 'კლასში გამოცდილი გამოწვევა', '#9cc3ff'],
+      ['fire', state.cb ?? 0, 'სწორი პასუხები ზედიზედ', '#f3a6c8'],
+      ['bolt', state.rb ?? 0, 'სწრაფი რაუნდის რეკორდი', '#c7a6ff'],
+    ] as [string, number, string, string][]).map(([ic, v, t, c]) => <div key={ic} className="st2"><span className="st2-i" style={{ background: c }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16233a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={SI[ic]} /></svg></span><b>{v}</b><span>{t}</span></div>)}</div>
 
     <h2 className="sec">პარამეტრები</h2>
     <div className="panel settings">{rows.map(([k, t, v]) => <div key={k} className="setrow">
@@ -79,10 +80,13 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
 
     <h2 className="sec">კომპეტენციის პროფილი</h2>
     <div className="panel"><div className="school-wrap"><School floors={floorsOf(p, state)} size={300} /><p className="small mut">შენი სკოლა: ყოველი სართული ერთი სფეროა. სფეროს გაკვეთილების გავლასთან ერთად მისი ფანჯრები ინთება.</p></div>{areasFor(p).map(a => { const ids = [...a.a, ...a.b, ...a.c]; const d = ids.filter(i => state.done[i]).length;
-      return <div className="ur" key={a.id}><span><i className="dot" style={{ background: a.color }} aria-hidden="true" />{a.title}</span><span className="mut tr">{RATINGS.find(r => r[0] === p.self[a.id])?.[1] ?? 'შეუფასებელი'} · {d} / {ids.length}</span><div className="bar"><i style={{ width: (d / ids.length * 100) + '%' }} /></div></div>; })}</div>
+      return <div className="ur2" key={a.id}><div className="ur-h"><i className="ur-d" style={{ background: a.color }} aria-hidden="true" /><b>{a.title}</b><span className="ur-n">{d} / {ids.length}</span></div>
+        <div className="bar"><i style={{ width: (d / ids.length * 100) + '%', background: a.color }} /></div>
+        <span className="ur-r">{RATINGS.find(r => r[0] === p.self[a.id])?.[1] ?? 'შეუფასებელი'}</span></div>; })}</div>
 
     <h2 className="sec">ეტაპები ({e.length} / {BADGES.length})</h2>
-    <div className="badges">{BADGES.map(b => <div key={b.id} className={'bd' + (e.includes(b.id) ? '' : ' no')}><Milestone on={e.includes(b.id)} /><div><b>{b.title}</b><span>{b.desc}</span></div></div>)}</div>
+    <div className="medals">{BADGES.map(b => <button key={b.id} className={'md' + (e.includes(b.id) ? '' : ' no') + (bsel === b.id ? ' sel' : '')} aria-pressed={bsel === b.id} onClick={() => setBsel(bsel === b.id ? null : b.id)}><Milestone on={e.includes(b.id)} /><span>{b.title}</span></button>)}</div>
+    {bsel && (() => { const b = BADGES.find(x => x.id === bsel)!; return <p className="md-desc"><b>{b.title}:</b> {b.desc}{e.includes(b.id) ? ' · მიღწეულია' : ''}</p>; })()}
 
     <h2 className="sec">ანგარიში</h2>
     <div className="panel"><AccountBox acc={acc} account={account} /></div>
@@ -97,3 +101,13 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
     </div></div>}
   </div>;
 }
+
+const SI: Record<string, string> = {
+  win: 'M4 21V5l8-3 8 3v16M9 21v-5h6v5M8 9h2M14 9h2',
+  lamp: 'M9 3h6M12 3v2M8 5h8l1 3v9a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3V8z',
+  cal: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
+  star: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z',
+  class: 'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6',
+  fire: 'M12 2c2 4 7 7 7 12a7 7 0 0 1-14 0c0-3 2-6 4-8 1 2 2 3 3 3 0-3-1-5 0-7z',
+  bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
+};

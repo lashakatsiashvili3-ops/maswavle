@@ -6,16 +6,16 @@ import { balance, bump, comboBonus, COST, spend } from '../fun';
 import { sfx } from '../sound';
 import Reward from './Reward';
 import type { RewardData } from './Reward';
+import { CardBoard, MatchBoard, OrderBoard, SortBoard, cardParts } from './Boards';
 
 const shuffle = <T,>(a: T[]): T[] => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const KIND: Record<string, string> = { mc: 'აირჩიე სწორი პასუხი', sc: 'სიტუაცია კლასში', two: 'ორი მასწავლებელი', tf: 'სიმართლეა თუ მცდარი?', gap: 'შეავსე გამოტოვებული', ord: 'დაალაგე სწორი თანმიმდევრობით', mt: 'დააწყვილე', cls: 'დაალაგე კატეგორიებად', err: 'იპოვე შეცდომა', open: 'ჩამოაყალიბე საკუთარი სიტყვებით' };
+const KIND: Record<string, string> = { mc: 'აირჩიე სწორი პასუხი', sc: 'სიტუაცია კლასში', tf: 'სიმართლეა თუ მცდარი?', gap: 'შეავსე გამოტოვებული', ord: 'დაალაგე სწორი თანმიმდევრობით', mt: 'დააწყვილე', cls: 'დაალაგე კატეგორიებად', err: 'იპოვე შეცდომა', open: 'ჩამოაყალიბე საკუთარი სიტყვებით' };
 
 interface Inst { src: Exercise; key: number; opts?: { t: string; ok: boolean }[]; bank?: { t: string; i: number }[]; L?: { t: string; i: number }[]; R?: { t: string; i: number }[]; items?: { t: string; c: number; i: number }[] }
 let KEY = 0;
 function inst(x: Exercise): Inst {
   const y: Inst = { src: x, key: ++KEY };
   if (x.k === 'tf') y.opts = [{ t: 'სიმართლეა', ok: x.a === true }, { t: 'მცდარია', ok: x.a === false }];
-  else if (x.k === 'two') y.opts = x.o.map((t, i) => ({ t, ok: i === x.a }));
   else if ('o' in x) y.opts = shuffle(x.o.map((t, i) => ({ t, ok: i === x.a })));
   if (x.k === 'ord') { let b; do { b = shuffle(x.items.map((t, i) => ({ t, i }))); } while (b.every((c, j) => c.i === j)); y.bank = b; }
   if (x.k === 'mt') { y.L = shuffle(x.pairs.map((p, i) => ({ t: p[0], i }))); y.R = shuffle(x.pairs.map((p, i) => ({ t: p[1], i }))); }
@@ -41,9 +41,8 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
   // პასუხის მდგომარეობა
   const [sel, setSel] = useState<number | null>(null);
   const [ans, setAns] = useState<number[]>([]);
-  const [mL, setML] = useState<number | null>(null);
   const [matched, setMatched] = useState<number[]>([]);
-  const [bad, setBad] = useState<number[] | null>(null);
+  const [shown, setShown] = useState(1);
   const [cls, setCls] = useState<Record<number, number>>({});
   const [text, setText] = useState('');
   const [hid, setHid] = useState<number[]>([]);
@@ -52,7 +51,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
   useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o; }; }, []);
   const x = queue[0];
   const hearts = state.hearts;
-  useEffect(() => { setSel(null); setAns([]); setML(null); setMatched([]); setCls({}); setText(''); setHid([]); }, [x?.key]);
+  useEffect(() => { setSel(null); setAns([]); setMatched([]); setCls({}); setText(''); setHid([]); }, [x?.key]);
   useEffect(() => { if (phase === 'fb' || phase === 'done') footRef.current?.focus(); }, [phase]);
 
   const ready = useMemo(() => {
@@ -143,19 +142,14 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
       if (phase === 'ask' && x?.opts && /^[1-4]$/.test(e.key)) { const i = +e.key - 1; if (i < x.opts.length) setSel(i); }
       else if (e.key === 'Enter') {
         if (phase === 'ask' && ready) { e.preventDefault(); check(); }
-        else if (phase === 'card') { e.preventDefault(); setPhase('ask'); }
+        else if (phase === 'card') { e.preventDefault(); nextCard(); }
       }
     };
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
   });
 
-  function clickRight(i: number) {
-    if (mL === null) { toast('ჯერ მარცხენა სვეტიდან აირჩიე'); return; }
-    if (i === mL) {
-      const m = [...matched, i]; setMatched(m); setML(null);
-      if (x.src.k === 'mt' && m.length === x.src.pairs.length) feedback(true, '');
-    } else { setBad([mL, i]); setTimeout(() => setBad(null), 600); }
-  }
+  const parts = run.content.card ? cardParts(run.content.card) : 0;
+  const nextCard = () => { if (shown < parts) { setShown(shown + 1); sfx.tick(); } else setPhase('ask'); };
 
   const progress = Math.min(100, ok / total * 100);
   const s = x?.src;
@@ -172,16 +166,10 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
     </header>
 
     <div className="lx"><div className="lcard">
-      {phase === 'card' && <div>
-        <p className="eyebrow">ახსნა</p>
-        <h2 className="q">{run.title}</h2>
-        {run.content.goal && <p className="goal">{run.content.goal}</p>}
-        <p className="cardtext">{run.content.card}</p>
-        {run.content.std && <p className="small mut">{run.content.std}</p>}
-      </div>}
+      {phase === 'card' && <CardBoard title={run.title} goal={run.content.goal} text={run.content.card!} std={run.content.std} shown={shown} />}
 
       {(phase === 'ask' || phase === 'fb') && s && <div key={x.key}>
-        <p className="eyebrow">{KIND[s.k]} · {Math.min(ok + 1, total)} / {total}</p>
+        <p className="eyebrow kindrow"><KindIcon k={s.k} />{KIND[s.k]}<span className="kcount">{Math.min(ok + 1, total)} / {total}</span></p>
         {s.k === 'gap'
           ? <h2 className="q">{s.q.split('___')[0]}<span className="blank">{sel !== null && x.opts ? x.opts[sel].t : '\u00a0'}</span>{s.q.split('___')[1]}</h2>
           : <h2 className="q">{s.q}</h2>}
@@ -190,31 +178,24 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
           const st = phase === 'fb' ? (o.ok ? ' right' : i === sel ? ' wrong' : '') : (i === sel ? ' sel' : '');
           const gone = hid.includes(i) && phase !== 'fb';
           return <button key={i} className={'opt' + st + (gone ? ' gone' : '')} disabled={phase === 'fb' || gone} aria-pressed={i === sel} onClick={() => setSel(i)}>
-            <i className="radio" />
-            <span>{s.k === 'two' && <b className="tlab">მასწავლებელი {i === 0 ? 'ა' : 'ბ'}</b>}{o.t}</span></button>;
+            {s.k === 'tf' ? <span className={'tfi ' + (i === 0 ? 'y' : 'n')} aria-hidden="true">{i === 0 ? '✓' : '✗'}</span> : <span className="olet" aria-hidden="true">{'აბგდევ'[i]}</span>}
+            <span>{o.t}</span></button>;
         })}</div>}
 
-        {s.k === 'ord' && <>
-          <ol className="ans">{ans.map((v) => <li key={v}><button className="chip on" disabled={phase === 'fb'} onClick={() => setAns(ans.filter(a => a !== v))}>{s.items[v]}</button></li>)}</ol>
-          {!ans.length && <p className="mut small">შეეხე ნაბიჯებს სწორი თანმიმდევრობით</p>}
-          <div className="bank">{x.bank!.filter(c => !ans.includes(c.i)).map(c => <button key={c.i} className="chip" disabled={phase === 'fb'} onClick={() => setAns([...ans, c.i])}>{c.t}</button>)}</div>
-        </>}
+        {s.k === 'ord' && <OrderBoard items={s.items} bank={x.bank!} ans={ans} setAns={setAns} disabled={phase === 'fb'} fb={phase === 'fb'} />}
 
-        {s.k === 'mt' && <div className="mt">
-          <div className="col">{x.L!.map(c => <button key={c.i} className={'chip' + (matched.includes(c.i) ? ' done' : mL === c.i ? ' sel' : '') + (bad && bad[0] === c.i ? ' bad' : '')} disabled={matched.includes(c.i) || phase === 'fb'} onClick={() => setML(c.i)}>{c.t}</button>)}</div>
-          <div className="col">{x.R!.map(c => <button key={c.i} className={'chip' + (matched.includes(c.i) ? ' done' : '') + (bad && bad[1] === c.i ? ' bad' : '')} disabled={matched.includes(c.i) || phase === 'fb'} onClick={() => clickRight(c.i)}>{c.t}</button>)}</div>
-        </div>}
+        {s.k === 'mt' && <MatchBoard L={x.L!} R={x.R!} matched={matched} disabled={phase === 'fb'} onMatch={i => {
+          const m = [...matched, i]; setMatched(m); sfx.tick();
+          if (m.length === x.L!.length) feedback(true, '');
+        }} />}
 
-        {s.k === 'cls' && <div className="clsl">{x.items!.map(it => <div key={it.i} className={'clsrow' + (phase === 'fb' ? (cls[it.i] === it.c ? ' right' : ' wrong') : '')}>
-          <span>{it.t}</span>
-          <div className="seg2">{s.cats.map((c, ci) => <button key={ci} aria-pressed={cls[it.i] === ci} className={cls[it.i] === ci ? 'on' : ''} disabled={phase === 'fb'} onClick={() => setCls({ ...cls, [it.i]: ci })}>{c}</button>)}</div>
-        </div>)}</div>}
+        {s.k === 'cls' && <SortBoard items={x.items!} cats={s.cats} cls={cls} setCls={setCls} disabled={phase === 'fb'} fb={phase === 'fb'} />}
 
         {s.k === 'err' && <div className="doc">
           <p className="doc-h">{s.ctx}</p>
           {s.lines.map((ln, i) => {
             const st = phase === 'fb' ? (i === s.a ? ' right' : i === sel ? ' wrong' : '') : (i === sel ? ' sel' : '');
-            return <button key={i} className={'line' + st} disabled={phase === 'fb'} aria-pressed={i === sel} onClick={() => setSel(i)}>{ln}</button>;
+            return <button key={i} className={'line' + st} disabled={phase === 'fb'} aria-pressed={i === sel} onClick={() => setSel(i)}><span className="ln" aria-hidden="true">{i + 1}</span><span>{ln}</span></button>;
           })}
         </div>}
 
@@ -250,9 +231,9 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
     </div></div>
 
     <footer className="lf"><div>
-      {phase === 'card' && <><span /><button className="btn" ref={footRef} onClick={() => setPhase('ask')}>დავალებებზე გადასვლა <Arrow /></button></>}
+      {phase === 'card' && <><button className="btn quiet sm" onClick={() => setPhase('ask')}>გამოტოვება</button><button className="btn" ref={footRef} onClick={nextCard}>{shown < parts ? 'შემდეგი' : 'დავალებებზე გადასვლა'} <Arrow /></button></>}
       {phase === 'ask' && (s?.k === 'mt'
-        ? <span className="mut small">აირჩიე ბარათი მარცხნივ და მისი წყვილი მარჯვნივ</span>
+        ? <span className="pairs" aria-label={`${matched.length} / ${x.L!.length} წყვილი`}>{x.L!.map((_, k) => <i key={k} className={k < matched.length ? 'on' : ''} />)}<span className="mut small">{matched.length} / {x.L!.length} წყვილი</span></span>
         : <>{x?.opts && x.opts.length >= 3 && hid.length === 0 ? <button className="btn quiet sm hintbtn" onClick={hint}>მინიშნება · {COST.hint} შუქი</button> : <span className="mut small hide-m">{x?.opts ? 'შეგიძლია გამოიყენო ციფრები და შეყვანის ღილაკი' : ''}</span>}<button className="btn" disabled={!ready} onClick={check}>{s?.k === 'open' ? 'ნიმუშთან შედარება' : 'შემოწმება'}</button></>)}
       {phase === 'fb' && <><span /><button className="btn" ref={footRef} onClick={next}>გაგრძელება <Arrow /></button></>}
       {phase === 'done' && (!run.practice && run.content.ch
@@ -267,3 +248,16 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
     </div></div>}
   </div>;
 }
+
+const KP: Record<string, string> = {
+  mc: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
+  sc: 'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6',
+  tf: 'M20 6L9 17l-5-5',
+  gap: 'M4 7h16M4 12h5M15 12h5M4 17h16M10 12h4',
+  ord: 'M10 6h11M10 12h11M10 18h11M4 6h1M4 12h1M4 18h1',
+  mt: 'M7 7h3M14 7h3M7 17h3M14 17h3M10 7c2 0 2 10 4 10M10 17c2 0 2-10 4-10',
+  cls: 'M3 7h7v13H3zM14 7h7v13h-7zM3 4h18',
+  err: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5',
+  open: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+};
+const KindIcon = ({ k }: { k: string }) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={KP[k] || KP.mc} /></svg>;

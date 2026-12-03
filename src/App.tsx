@@ -70,6 +70,14 @@ export default function App() {
   useEffect(() => { setSound(state.sound !== false); }, [state.sound]);
   const go = (v: View) => { setView(v); try { history.replaceState(null, '', '#' + v); } catch { /* ignore */ } window.scrollTo(0, 0); };
 
+  // შიდა შემოწმების რეჟიმი: ?lab=mt (დავალების ტიპი) ან ?lab=card — ერთი ტიპის დავალებები პირდაპირ
+  useEffect(() => {
+    const k = new URLSearchParams(location.search).get('lab'); if (!k || !state.profile) return;
+    const all = Object.entries(LESSONS);
+    if (k === 'card') { const [id, c] = all.find(([, c]) => c.card) || all[0]; setRun({ id, title: 'ლაბორატორია', content: c, practice: false }); return; }
+    const ex = all.flatMap(([, c]) => c.ex.filter(x => x.k === k)).slice(0, 5);
+    if (ex.length) setRun({ id: null, title: 'ლაბორატორია', content: { ex }, practice: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const p = state.profile;
   const subj = subject && p?.subjects.includes(subject) ? subject : p?.main ?? null;
   if (!p) return <Onboarding acc={acc} account={account.current} onDone={(prof: Profile) => update(s => ({ ...s, profile: prof }))} />;
@@ -120,7 +128,7 @@ export default function App() {
       {view === 'path' && <PathView key={p.direction} state={state} subjectId={subj} setSubject={setSubject} openLesson={openLesson} practice={practice} quick={quick} openGift={openGift} openSim={(s, color) => setSim({ s, color })} update={update} toast={toast} goProfile={() => go('profile')} />}
       {view === 'journal' && <Journal state={state} update={update} toast={toast} />}
       {view === 'profile' && <ProfileView state={state} update={update} sync={sync} acc={acc} account={account.current} reset={reset} toast={toast} />}
-      <p className="foot"><span className="tagline">დამეხმარე · მასწავლე · გამაძლიერე</span><br />მასწავლე · eachteach · ვერსია 0.9 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
+      <p className="foot"><span className="tagline">დამეხმარე · მასწავლე · გამაძლიერე</span><br />მასწავლე · eachteach · ვერსია 0.10 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
     </main>
     <nav className="bottom" aria-label="მენიუ">{NAV.map(([v, t, Ic]) => <button key={v} className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}><Ic /><span>{t}</span></button>)}</nav>
     {run && <Lesson key={run.id ?? 'practice'} run={run} state={state} update={update} onClose={() => setRun(null)} toast={toast} />}
