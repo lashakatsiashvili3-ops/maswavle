@@ -43,20 +43,37 @@ export function buildPath(p: Profile): PathItem[] {
 }
 export const nextInPath = (path: PathItem[], st: AppState) => path.find(i => !st.done[i.id] && hasContent(i.id)) || null;
 
-// სიუჟეტი: სასწავლო წლის თავები; თითოეული თავი ერთი სიმულაციაა, სუსტი სფეროები წინ
-export const CHAPTERS = ['სექტემბერი: ახალი სასწავლო წელი', 'ოქტომბერი: პირველი სირთულეები', 'ნოემბერი: შუა სემესტრი', 'დეკემბერი: შეფასების დრო', 'იანვარი: ახალი დასაწყისი', 'თებერვალი: გუნდური მუშაობა', 'მარტი: გაზაფხულის გამოწვევები', 'აპრილი: ზრდის დრო', 'მაისი: სასწავლო წლის დასასრული'];
-export interface Chapter { n: number; title: string; sim: Sim; area: Area; done: boolean; open: boolean; ready: boolean }
-export function story(p: Profile, st: AppState): Chapter[] {
+// სიუჟეტი: სასწავლო წლის თავები. სიმულაციები და სწრაფი რაუნდები ძირითადი გზის გაჩერებებია
+export const CHAPTERS = ['სექტემბერი: ახალი სასწავლო წელი', 'ოქტომბერი: პირველი სირთულეები', 'ნოემბერი: შუა სემესტრი', 'დეკემბერი: შეფასების დრო', 'იანვარი: ახალი დასაწყისი', 'თებერვალი: გუნდური მუშაობა', 'მარტი: გაზაფხულის გამოწვევები', 'აპრილი: ზრდის დრო', 'მაისი: სასწავლო წლის დასასრული', 'ივნისი: შეჯამება'];
+export interface Chapter { n: number; title: string; sim: Sim; area: Area; done: boolean }
+export type Stop =
+  | { kind: 'lesson'; it: PathItem; done: boolean }
+  | { kind: 'sim'; ch: Chapter; done: boolean }
+  | { kind: 'quick'; id: string; n: number; ids: string[]; done: boolean };
+
+// რიტმი: პირველი სცენა მესამე გაკვეთილის შემდეგ, შემდეგ ყოველი ოთხი გაკვეთილის მერე მონაცვლეობით
+// სწრაფი რაუნდი (ბოლო მონაკვეთის თემებზე) და კლასის სცენა; სცენა ირჩევა იმ სფეროდან, რომლის
+// გაკვეთილებიც ახლახან გაიარე (სუსტი სფეროები წინ). სცენების ამოწურვის შემდეგ — რაუნდი ყოველ ხუთ გაკვეთილზე.
+export function stopsFor(p: Profile, st: AppState, path: PathItem[]): Stop[] {
   const areas = areasFor(p);
   const order = areas.map((a, i) => ({ a, r: p.self[a.id] ?? 2, i })).sort((x, y) => x.r - y.r || x.i - y.i).map(x => x.a.id);
-  const sims = SIMS.filter(s => s.dir === p.direction).sort((x, y) => order.indexOf(x.area) - order.indexOf(y.area));
-  // პირველი თავი ღიაა; ყოველი მომდევნო წინას დასრულების შემდეგ შუქით ინთება
-  let prev = true;
-  return sims.map((sim, i) => {
-    const done = !!st.sims?.[sim.id], lit = i === 0 || !!st.story?.[sim.id];
-    const ch = { n: i + 1, title: CHAPTERS[i] || `თავი ${i + 1}`, sim, area: areas.find(a => a.id === sim.area) || areas[0], done, open: done || (prev && lit), ready: prev && !lit && !done };
-    prev = prev && done; return ch;
+  const left = SIMS.filter(s => s.dir === p.direction).sort((x, y) => order.indexOf(x.area) - order.indexOf(y.area));
+  const out: Stop[] = []; let seg: string[] = [], segAreas: string[] = [], qn = 0, chn = 0, next: 'sim' | 'quick' = 'sim', gap = 0;
+  path.forEach(it => {
+    out.push({ kind: 'lesson', it, done: !!st.done[it.id] }); seg.push(it.id); segAreas.push(it.area.id); gap++;
+    const need = !qn && !chn ? 3 : left.length ? 4 : 5;
+    if (gap < need) return;
+    gap = 0;
+    if (next === 'sim' && left.length) {
+      const k = Math.max(0, left.findIndex(s => segAreas.includes(s.area)));
+      const sim = left.splice(k, 1)[0], done = !!st.sims?.[sim.id];
+      out.push({ kind: 'sim', done, ch: { n: chn + 1, title: CHAPTERS[chn] || `თავი ${chn + 1}`, sim, area: areas.find(a => a.id === sim.area) || areas[0], done } });
+      chn++; segAreas = []; next = 'quick';
+    } else {
+      qn++; const id = 'q' + qn; out.push({ kind: 'quick', id, n: qn, ids: seg, done: !!st.pq?.[id] }); seg = []; next = 'sim';
+    }
   });
+  return out;
 }
 
 // სკოლის შენობის სართულები: სფეროები და გავლილი გაკვეთილების წილი

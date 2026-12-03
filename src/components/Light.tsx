@@ -31,9 +31,6 @@ export default function Light({ state, update, onClose, toast }: Props) {
 
       <h3>რაზე ვხარჯავ შუქს</h3>
       <div className="shop">
-        <div className="si"><span className="si-i a"><Ico d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z" /></span>
-          <span className="si-t"><b>სასწავლო წლის ახალი თავი</b><span>ფარანს ანთებ და მომდევნო თავის კლასის სიმულაცია იხსნება. თავი ბილიკზე, ვარსკვლავის ნიშნით გელოდება.</span></span>
-          <span className="si-p">{COST.chapter}</span><button className="btn sm" onClick={onClose}>ბილიკზე</button></div>
         <div className="si"><span className="si-i b"><Ico d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6z" /></span>
           <span className="si-t"><b>სერიის დაცვა</b><span>თუ ერთ დღეს გამოტოვებ, სერია არ გაწყდება. შეიძლება ორი გქონდეს. ახლა გაქვს: {frz}.</span></span>
           <span className="si-p">{COST.freeze}</span><button className="btn sm" disabled={frz >= 2} onClick={() => buy(COST.freeze, s => ({ ...s, frz: (s.frz ?? 0) + 1 }), 'სერიის დაცვა დაემატა')}>ყიდვა</button></div>

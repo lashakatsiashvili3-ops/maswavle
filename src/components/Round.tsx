@@ -8,13 +8,13 @@ import Reward from './Reward';
 import type { RewardData } from './Reward';
 
 export interface RoundCard { q: string; a: boolean; e: string }
-interface Props { cards: RoundCard[]; state: AppState; update: (f: (s: AppState) => AppState) => void; onClose: () => void }
+interface Props { cards: RoundCard[]; state: AppState; update: (f: (s: AppState) => AppState) => void; onClose: () => void; stop?: string }
 
 const TIME = 75;
 const R = 22, C = 2 * Math.PI * R;
 
 // სწრაფი რაუნდი: სიმართლე თუ მცდარი, დროით, ზედიზედ სწორ პასუხებზე ორმაგი ქულით
-export default function Round({ cards, state, update, onClose }: Props) {
+export default function Round({ cards, state, update, onClose, stop }: Props) {
   const [phase, setPhase] = useState<'intro' | 'play' | 'done'>('intro');
   const [i, setI] = useState(0);
   const [left, setLeft] = useState(TIME);
@@ -77,6 +77,7 @@ export default function Round({ cards, state, update, onClose }: Props) {
         const n = { ...s, xp: s.xp + gain, tXp: s.tXp + gain, rb: Math.max(s.rb ?? 0, sc), rn: (s.rn ?? 0) + 1, cb: Math.max(s.cb ?? 0, mc) };
         if (n.last !== t) { n.streak = n.last === yesterday() ? n.streak + 1 : 1; n.last = t; }
         n.best = Math.max(n.best, n.streak);
+        if (stop) n.pq = { ...(n.pq || {}), [stop]: 1 };
         return n;
       };
       update(apply);

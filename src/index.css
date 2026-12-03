@@ -405,6 +405,8 @@ h2.sec{font-size:20px;margin:32px 0 12px}
 .nd.cur{width:58px;height:58px;background:#ffcf85;color:var(--plum);box-shadow:0 0 0 10px rgba(255,181,71,.18),0 0 36px rgba(255,181,71,.55);animation:lamp 2.4s ease-in-out infinite}
 .nd.next{width:34px;height:34px;background:#3d2b4a;border:2px solid #6e5582;color:#c9b4d6}
 .nd.sim.next{border-color:#b892d0}
+.nd.quick.next{border-color:#ffcf85;color:#ffcf85}
+.nd.quick.cur{background:#ffe7b8}
 .nd.lock{opacity:.6}
 @keyframes lamp{0%,100%{box-shadow:0 0 0 8px rgba(255,181,71,.14),0 0 26px rgba(255,181,71,.45)}50%{box-shadow:0 0 0 14px rgba(255,181,71,.22),0 0 46px rgba(255,181,71,.7)}}
 .nl{position:absolute;transform:translateY(-50%);width:44%;font-size:13px;line-height:1.35;color:#9c86ad}

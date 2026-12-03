@@ -34,7 +34,7 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => daily(migrate(loadLocal() || freshState())));
   const [view, setView] = useState<View>(viewFromHash);
   const [run, setRun] = useState<LessonRun | null>(null);
-  const [round, setRound] = useState<RoundCard[] | null>(null);
+  const [round, setRound] = useState<{ cards: RoundCard[]; stop?: string } | null>(null);
   const [light, setLight] = useState(false);
   const [sim, setSim] = useState<{ s: SimT; color: string } | null>(null);
   const [subject, setSubject] = useState<string | null>(null);
@@ -100,7 +100,15 @@ export default function App() {
     let pool = shuffle(doneIds.flatMap(tf));
     if (pool.length < 15) pool = pool.concat(rest.flatMap(tf).slice(0, 15 - pool.length));
     if (pool.length < 5) { toast('სწრაფი რაუნდისთვის ჯერ საკმარისი დებულება არ არის'); return; }
-    setRound(shuffle(pool).slice(0, 15));
+    setRound({ cards: shuffle(pool).slice(0, 15) });
+  };
+  // გზის სწრაფი რაუნდი: ბოლო მონაკვეთის გაკვეთილების დებულებები, საჭიროებისამებრ სხვა გავლილებითაც
+  const quickStop = (id: string, ids: string[]) => {
+    const tf = (x: string) => (LESSONS[x]?.ex || []).flatMap(e => e.k === 'tf' ? [{ q: e.q, a: e.a, e: e.e }] : []);
+    let pool = shuffle(ids.flatMap(tf));
+    if (pool.length < 10) pool = pool.concat(shuffle(Object.keys(state.done).filter(x => !ids.includes(x)).flatMap(tf)).slice(0, 10 - pool.length));
+    if (pool.length < 4) { toast('რაუნდისთვის ჯერ საკმარისი დებულება არ არის'); return; }
+    setRound({ cards: shuffle(pool).slice(0, 10), stop: id });
   };
   const openGift = () => {
     const qv = questView(state, true);
@@ -125,16 +133,16 @@ export default function App() {
       </div>
     </header>
     <main>
-      {view === 'path' && <PathView key={p.direction} state={state} subjectId={subj} setSubject={setSubject} openLesson={openLesson} practice={practice} quick={quick} openGift={openGift} openSim={(s, color) => setSim({ s, color })} update={update} toast={toast} goProfile={() => go('profile')} />}
+      {view === 'path' && <PathView key={p.direction} state={state} subjectId={subj} setSubject={setSubject} openLesson={openLesson} practice={practice} quick={quick} quickStop={quickStop} openGift={openGift} openSim={(s, color) => setSim({ s, color })} update={update} toast={toast} goProfile={() => go('profile')} />}
       {view === 'journal' && <Journal state={state} update={update} toast={toast} />}
       {view === 'profile' && <ProfileView state={state} update={update} sync={sync} acc={acc} account={account.current} reset={reset} toast={toast} />}
-      <p className="foot"><span className="tagline">დამეხმარე · მასწავლე · გამაძლიერე</span><br />მასწავლე · eachteach · ვერსია 0.11 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
+      <p className="foot"><span className="tagline">დამეხმარე · მასწავლე · გამაძლიერე</span><br />მასწავლე · eachteach · ვერსია 0.12 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
     </main>
     <nav className="bottom" aria-label="მენიუ">{NAV.map(([v, t, Ic]) => <button key={v} className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}><Ic /><span>{t}</span></button>)}</nav>
     {run && <Lesson key={run.id ?? 'practice'} run={run} state={state} update={update} onClose={() => setRun(null)} toast={toast} />}
     {light && <Light state={state} update={update} toast={toast} onClose={() => setLight(false)} />}
     {sim && <Sim key={sim.s.id} sim={sim.s} color={sim.color} state={state} update={update} onClose={() => setSim(null)} />}
-    {round && <Round cards={round} state={state} update={update} onClose={() => setRound(null)} />}
+    {round && <Round cards={round.cards} stop={round.stop} state={state} update={update} onClose={() => setRound(null)} />}
     <div className={'toast' + (msg ? ' show' : '')} role="status">{msg}</div>
   </div>;
 }
