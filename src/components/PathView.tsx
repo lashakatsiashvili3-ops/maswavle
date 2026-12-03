@@ -70,41 +70,74 @@ const Flag = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 const RepeatIco = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3" /></svg>;
 const BoltIco = ({ s = 18 }: { s?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>;
 const Spark = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" /></svg>;
+// სფეროების სიმბოლოები გზის გაჩერებებზე (24×24, ხაზოვანი)
+const AREA_ICON: Record<string, string> = {
+  plan: 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5M8 14h3M8 17h6',
+  assess: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12l2 2 4-4M8 18h8',
+  teach: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
+  class: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5M14.5 14.6c.5-.1 1-.1 1.5-.1 3 0 5.5 2 6 5.5',
+  incl: 'M12 21l-7.5-7.3A4.6 4.6 0 0 1 12 7.8a4.6 4.6 0 0 1 7.5 5.9zM8.5 12.5h7',
+  digital: 'M3 5h18v11H3zM8 21h8M12 16v5M9 9l-2 2 2 2M15 9l2 2-2 2',
+  prof: 'M4 20l5-6 4 3 7-9M15 8h5v5',
+  behav: 'M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6zM9 12l2 2 4-4',
+  comm: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
+  family: 'M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-5h4v5',
+  needs: 'M10 3h4v3a2 2 0 1 0 4 0h3v4h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V6h7z',
+};
+const BOARD = 'M3 4h18v12H3zM7 20l2-4M17 20l-2-4M7 8h6M7 11h9';
+const Ic = ({ d, s = 18, w = 2 }: { d: string; s?: number; w?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+
 // ღამის ბილიკი: ორი გავლილი გაჩერება, მიმდინარე ფარანი და ოთხი მომდევნო.
-// წარწერა მხოლოდ მიმდინარე გაჩერებას აქვს; დანარჩენზე შეხებით პატარა ბარათი იხსნება.
+// ფონი: მთვარე, ციმციმა და ჩამოვარდნილი ვარსკვლავები, ციცინათელები, ბორცვები და სოფლის სილუეტები.
+// გაჩერება: გაკვეთილი — სფეროს სიმბოლო მის ფერში; სცენა — დაფა იისფერ ფარში; რაუნდი — ელვა რომბში.
 function NightPath({ stops, ci, go }: { stops: Stop[]; ci: number; go: (x: Stop) => void }) {
   const c = ci < 0 ? stops.length - 1 : ci;
   const from = Math.max(0, c - 2), win = stops.slice(from, Math.min(stops.length, c + 5));
   const [pick, setPick] = useState<number | null>(null);
   const H = 84, n = win.length, h = n * H + 30;
   const pos = win.map((_, i) => ({ x: (from + i) % 2 ? 70 : 30, y: h - 40 - i * H }));
-  const d = pos.map((q, i) => i === 0 ? `M ${q.x * 3.6} ${q.y}` : `C ${pos[i - 1].x * 3.6} ${pos[i - 1].y - H / 2}, ${q.x * 3.6} ${q.y + H / 2}, ${q.x * 3.6} ${q.y}`).join(' ');
+  const curve = (a: { x: number; y: number }[]) => a.map((q, i) => i === 0 ? `M ${q.x * 3.6} ${q.y}` : `C ${a[i - 1].x * 3.6} ${a[i - 1].y - H / 2}, ${q.x * 3.6} ${q.y + H / 2}, ${q.x * 3.6} ${q.y}`).join(' ');
+  const d = curve(pos);
   const doneUpto = win.findIndex(x => !x.done); const dk = doneUpto < 0 ? n - 1 : doneUpto;
-  const dDone = pos.slice(0, dk + 1).map((q, i, a) => i === 0 ? `M ${q.x * 3.6} ${q.y}` : `C ${a[i - 1].x * 3.6} ${a[i - 1].y - H / 2}, ${q.x * 3.6} ${q.y + H / 2}, ${q.x * 3.6} ${q.y}`).join(' ');
-  const starsBg = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ l: (i * 37) % 100, t: (i * 53) % 100, d: (i % 5) * .6 })), []);
+  const dDone = curve(pos.slice(0, dk + 1));
+  const sky = useMemo(() => Array.from({ length: 26 }, (_, i) => ({ l: (i * 37 + 11) % 100, t: (i * 53 + 7) % 100, d: (i % 7) * .5, z: i % 6 === 0 ? 'big' : i % 3 === 0 ? 'mid' : '' })), []);
+  const flies = useMemo(() => Array.from({ length: 7 }, (_, i) => ({ l: 8 + (i * 29) % 84, t: 15 + (i * 41) % 75, d: i * .9 })), []);
+  // გზისპირა დეკორაციები: ხე, ფარნის ბოძი, სახლი, წიგნების დასტა — ცარიელ მხარეს
+  const deco = win.map((_, i) => { const g = from + i, side = g % 2 ? 'l' : 'r'; return { kind: ['tree', 'lamp', 'house', 'tree', 'books', 'pine'][g % 6], side, y: pos[i].y + 10 }; });
   const info = (x: Stop) => {
     const title = x.kind === 'lesson' ? x.it.l.title : x.kind === 'sim' ? x.ch.sim.title : 'სწრაფი რაუნდი';
     const kind = x.kind === 'lesson' ? x.it.area.title : x.kind === 'sim' ? `კლასის სცენა · ${x.ch.title.split(':')[0]}` : 'ბოლო თემების გამეორება';
-    const color = x.kind === 'lesson' ? x.it.area.color : x.kind === 'sim' ? x.ch.area.color : '#ffcf85';
-    return { title, kind, color };
+    const color = x.kind === 'lesson' ? x.it.area.color : x.kind === 'sim' ? '#c9a3e6' : '#ffcf85';
+    const icon = x.kind === 'lesson' ? AREA_ICON[x.it.area.id] || AREA_ICON.teach : x.kind === 'sim' ? BOARD : '';
+    return { title, kind, color, icon };
   };
   return <section className="night" style={{ height: h }} aria-label="შენი გზა" onClick={e => { if (e.target === e.currentTarget) setPick(null); }}>
-    {starsBg.map((s, i) => <i key={i} className="star" style={{ left: s.l + '%', top: s.t + '%', animationDelay: s.d + 's' }} aria-hidden="true" />)}
+    <div className="sky" aria-hidden="true">
+      <span className="moon" />
+      {sky.map((s, i) => s.z === 'big' ? <svg key={i} className="spk" style={{ left: s.l + '%', top: s.t + '%', animationDelay: s.d + 's' }} width="10" height="10" viewBox="0 0 24 24"><path d="M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2z" fill="#ffe9c4" /></svg>
+        : <i key={i} className={'star ' + s.z} style={{ left: s.l + '%', top: s.t + '%', animationDelay: s.d + 's' }} />)}
+      <i className="shoot" /><i className="shoot s2" />
+      {flies.map((f, i) => <i key={i} className="fly" style={{ left: f.l + '%', top: f.t + '%', animationDelay: f.d + 's' }} />)}
+      <svg className="hills" viewBox="0 0 360 90" preserveAspectRatio="none"><path d="M0 60 C60 30 110 30 170 55 S290 40 360 50 V90 H0z" fill="#33244b" /><path d="M0 75 C70 55 130 70 200 72 S300 58 360 70 V90 H0z" fill="#2a1d40" /></svg>
+    </div>
+    {deco.map((x, i) => x.y < 120 ? null : <span key={'d' + i} className={`deco ${x.kind} ${x.side}`} style={{ top: x.y }} aria-hidden="true"><Deco k={x.kind} /></span>)}
     <svg className="road" viewBox={`0 0 360 ${h}`} preserveAspectRatio="none" aria-hidden="true">
+      <path d={d} fill="none" stroke="#3a2950" strokeWidth="30" strokeLinecap="round" />
       <path d={d} fill="none" stroke="#4a3558" strokeWidth="22" strokeLinecap="round" />
+      <path d={d} fill="none" stroke="rgba(255,233,196,.16)" strokeWidth="2" strokeLinecap="round" strokeDasharray="6 12" />
       {dk > 0 && <path d={dDone} fill="none" stroke="#ffb547" strokeWidth="4" strokeLinecap="round" strokeDasharray="2 10" />}
     </svg>
     {win.map((x, i) => {
       const q = pos[i], isCur = from + i === ci, st = x.done ? 'done' : isCur ? 'cur' : 'next';
       const inf = info(x);
+      const sym = x.kind === 'quick' ? <BoltIco s={isCur ? 26 : 16} /> : <Ic d={inf.icon} s={isCur ? 26 : x.kind === 'sim' ? 18 : 17} />;
       return <div key={i}>
-        <button className={`nd ${st}${x.kind !== 'lesson' ? ' ' + x.kind : ''}`} style={{ left: q.x + '%', top: q.y, ...(st === 'next' && x.kind === 'lesson' ? { borderColor: inf.color } : {}) }}
+        <button className={`nd ${st} ${x.kind}`} style={{ left: q.x + '%', top: q.y, ['--ac' as string]: inf.color }}
           aria-label={`${inf.title} · ${x.done ? 'გავლილია' : isCur ? 'შენ აქ ხარ' : inf.kind}`} onClick={() => isCur ? go(x) : setPick(pick === i ? null : i)}>
-          {x.done ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
-            : isCur ? (x.kind === 'sim' ? <StarIco s={26} /> : x.kind === 'quick' ? <BoltIco s={24} /> : <Lantern />)
-            : x.kind === 'sim' ? <StarIco s={16} /> : x.kind === 'quick' ? <BoltIco s={15} /> : <i className="dot" style={{ background: inf.color }} />}
+          <span className="nd-in">{x.done ? <><Ic d="M5 13l4 4L19 7" s={17} w={3} /><span className="nd-badge"><Ic d={x.kind === 'quick' ? 'M13 2L4 14h7l-1 8 9-12h-7z' : inf.icon} s={10} w={2.4} /></span></> : sym}</span>
+          {isCur && <span className="nd-ring" />}
         </button>
-        {isCur && <span className={`nl cur ${q.x < 50 ? 'r' : 'l'}`} style={{ top: q.y, ...(q.x < 50 ? { left: 'calc(30% + 44px)' } : { right: 'calc(30% + 44px)' }) }}><b>შენ აქ ხარ</b>{inf.title}</span>}
+        {isCur && <span className={`nl cur ${q.x < 50 ? 'r' : 'l'}`} style={{ top: q.y, ...(q.x < 50 ? { left: 'calc(30% + 46px)' } : { right: 'calc(30% + 46px)' }) }}><b>შენ აქ ხარ</b>{inf.title}</span>}
         {pick === i && !isCur && <div className={`npop ${q.x < 50 ? 'r' : 'l'}`} style={{ top: q.y, ...(q.x < 50 ? { left: 'calc(30% + 30px)' } : { right: 'calc(30% + 30px)' }) }} role="dialog" aria-label={inf.title}>
           <span className="np-k"><i style={{ background: inf.color }} />{inf.kind}</span>
           <b>{inf.title}</b>
@@ -114,7 +147,13 @@ function NightPath({ stops, ci, go }: { stops: Stop[]; ci: number; go: (x: Stop)
     })}
   </section>;
 }
-const Lantern = () => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M9 3h6M12 3v2M8 5h8l1 3v9a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3V8z" /><path d="M12 10c1.5 1.6 1.5 3.4 0 5-1.5-1.6-1.5-3.4 0-5z" fill="currentColor" /></svg>;
+function Deco({ k }: { k: string }) {
+  if (k === 'tree') return <svg width="34" height="44" viewBox="0 0 34 44"><rect x="15" y="28" width="4" height="14" rx="1" fill="#3b2a4f" /><circle cx="17" cy="20" r="12" fill="#2f4a46" /><circle cx="11" cy="16" r="6" fill="#3b5d57" /><circle cx="22" cy="23" r="5" fill="#26403c" /></svg>;
+  if (k === 'pine') return <svg width="28" height="46" viewBox="0 0 28 46"><rect x="12" y="34" width="4" height="10" fill="#3b2a4f" /><path d="M14 2l10 14h-6l8 10h-7l7 10H2l7-10H2l8-10H4z" fill="#294541" /></svg>;
+  if (k === 'lamp') return <svg width="22" height="50" viewBox="0 0 22 50"><circle cx="11" cy="9" r="9" fill="rgba(255,207,133,.22)" /><rect x="7" y="4" width="8" height="10" rx="2" fill="#ffcf85" /><rect x="10" y="14" width="2" height="34" fill="#4a3558" /><rect x="6" y="46" width="10" height="3" rx="1" fill="#4a3558" /></svg>;
+  if (k === 'house') return <svg width="40" height="36" viewBox="0 0 40 36"><path d="M4 16L20 4l16 12v18H4z" fill="#33244a" /><path d="M2 17L20 3l18 14" stroke="#4d3768" strokeWidth="3" fill="none" strokeLinecap="round" /><rect x="10" y="20" width="7" height="6" rx="1" fill="#ffcf85" /><rect x="23" y="22" width="6" height="12" rx="1" fill="#251a36" /></svg>;
+  return <svg width="32" height="30" viewBox="0 0 32 30"><rect x="3" y="20" width="26" height="7" rx="1.5" fill="#6f9ce6" /><rect x="5" y="13" width="22" height="7" rx="1.5" fill="#e3876f" /><rect x="7" y="6" width="18" height="7" rx="1.5" fill="#7fd1ae" /><path d="M20 0l2 4h-4z" fill="#ffcf85" /></svg>;
+}
 const StarIco = ({ s }: { s: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z" /></svg>;
 export const Mentor = ({ size = 46 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" style={{ flex: 'none' }}><circle cx="20" cy="20" r="20" fill="#ffe0c2" /><circle cx="20" cy="17" r="8" fill="#d99a76" /><path d="M7 38c1.5-7.5 6.5-11 13-11s11.5 3.5 13 11" fill="#8f5f9e" /><path d="M11.5 15c1-7 16-8 17 0-3-3-14-3-17 0z" fill="#3b2433" /><circle cx="17" cy="17.5" r="1.2" fill="#2a1d3d" /><circle cx="23" cy="17.5" r="1.2" fill="#2a1d3d" /><path d="M17 21c2 1.4 4 1.4 6 0" stroke="#2a1d3d" strokeWidth="1.2" fill="none" strokeLinecap="round" /></svg>;
 
