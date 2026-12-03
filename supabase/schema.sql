@@ -1,4 +1,4 @@
--- ზრდის ბილიკი: მონაცემთა ბაზის სქემა
+-- მასწავლე: მონაცემთა ბაზის სქემა
 -- გაუშვით ერთხელ: Supabase → SQL Editor → New query → ჩასვით ეს ტექსტი → Run
 
 -- თითო მომხმარებელს ერთი ჩანაწერი: მთელი პროგრესი, პროფილი და ჟურნალი
@@ -9,6 +9,9 @@ create table if not exists public.progress (
 );
 
 alter table public.progress enable row level security;
+
+-- ახალ პროექტებში ცხრილზე წვდომა შესულ მომხმარებლებს ცალკე უნდა მიეცეს
+grant select, insert, update, delete on public.progress to authenticated;
 
 -- მომხმარებელი ხედავს და ცვლის მხოლოდ საკუთარ ჩანაწერს
 drop policy if exists "own progress: read" on public.progress;

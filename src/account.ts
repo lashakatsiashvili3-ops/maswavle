@@ -5,7 +5,7 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL, accountsEnabled } from './config';
 import type { AppState } from './types';
 
 export type AccountStatus = 'off' | 'signed-out' | 'syncing' | 'synced' | 'error';
-export interface AccountInfo { status: AccountStatus; email: string | null }
+export interface AccountInfo { status: AccountStatus; email: string | null; detail?: string }
 
 let client: SupabaseClient | null = null;
 async function sb(): Promise<SupabaseClient | null> {
@@ -26,7 +26,12 @@ export class Account {
   private onRemote: (s: AppState) => void;
   constructor(onInfo: (i: AccountInfo) => void, onRemote: (s: AppState) => void) { this.onInfo = onInfo; this.onRemote = onRemote; }
 
-  private info(status: AccountStatus) { this.onInfo({ status, email: this.session?.user.email ?? null }); }
+  private info(status: AccountStatus, detail?: string) { this.onInfo({ status, email: this.session?.user.email ?? null, detail }); }
+  private fail(e: unknown) {
+    const x = e as { code?: string; message?: string };
+    console.warn('სინქრონიზაციის შეცდომა', e);
+    this.info('error', [x?.code, x?.message].filter(Boolean).join(': ') || String(e));
+  }
 
   async init(getLocal: () => AppState) {
     const c = await sb();
@@ -50,7 +55,7 @@ export class Account {
       if (remote && (remote.updatedAt ?? 0) > (local.updatedAt ?? 0)) this.onRemote(remote);
       else await this.write(local);
       this.info('synced');
-    } catch { this.info('error'); }
+    } catch (e) { this.fail(e); }
   }
 
   save(state: AppState) {
@@ -72,7 +77,7 @@ export class Account {
       const { error } = await c.from('progress').upsert({ user_id: this.session.user.id, state, updated_at: new Date().toISOString() });
       if (error) throw error;
       this.info('synced');
-    } catch { this.info('error'); }
+    } catch (e) { this.fail(e); }
     finally { this.writing = false; }
   }
 

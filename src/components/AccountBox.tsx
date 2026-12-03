@@ -19,6 +19,7 @@ export default function AccountBox({ acc, account, compact }: { acc: AccountInfo
   if (acc.email) return <div className="acct">
     <p><span className="mut">შესული ხარ:</span> <b>{acc.email}</b></p>
     <p className="mut small">{STATUS[acc.status]}</p>
+    {acc.status === 'error' && acc.detail && <p className="mut small" style={{ opacity: .7, wordBreak: 'break-word' }}>ტექნიკური მიზეზი: {acc.detail}</p>}
     <button className="btn quiet sm" onClick={() => account?.signOut()}>გამოსვლა</button>
   </div>;
 
