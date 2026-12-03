@@ -653,3 +653,12 @@ h2.sec{font-size:20px;margin:32px 0 12px}
 .nd.quick.done{width:34px;height:34px}
 .nd.quick .nd-badge{right:-8px;bottom:auto;top:12px}
 @media (prefers-reduced-motion:reduce){.shoot,.fly,.nd-ring,.spk,.star{animation:none}.shoot{display:none}}
+
+/* შეცდომების გამოსწორება და დაკეტილი პუნქტები (0.14) */
+.nd.fix .nd-in{border-radius:50% 50% 50% 12px}
+.nd.fix.next .nd-in{background:#ff9f8a;color:#2a1d3d}
+.nd.fix.cur .nd-in{background:#ffc2b4}
+.nd.locked .nd-in{filter:saturate(.55) brightness(.8)}
+.nd.locked .nd-in::after{content:"";position:absolute;right:-4px;top:-4px;width:14px;height:14px;border-radius:50%;background:#2f2142 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffe9c4' stroke-width='3' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/9px no-repeat;border:1.5px solid rgba(255,233,196,.5)}
+.nd.quick.locked .nd-in::after{transform:rotate(-45deg)}
+.np-lock{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#8a6f9b}

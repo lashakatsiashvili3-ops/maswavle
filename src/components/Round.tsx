@@ -7,7 +7,7 @@ import { Close } from './Icons';
 import Reward from './Reward';
 import type { RewardData } from './Reward';
 
-export interface RoundCard { q: string; a: boolean; e: string }
+export interface RoundCard { q: string; a: boolean; e: string; ref?: string }
 interface Props { cards: RoundCard[]; state: AppState; update: (f: (s: AppState) => AppState) => void; onClose: () => void; stop?: string }
 
 const TIME = 75;
@@ -66,6 +66,7 @@ export default function Round({ cards, state, update, onClose, stop }: Props) {
   const comboRef = useRef(0); comboRef.current = maxCombo;
   const rightRef = useRef(0); rightRef.current = right;
   const wrongRef = useRef(0); wrongRef.current = wrong.length;
+  const wrongCards = useRef<RoundCard[]>([]); wrongCards.current = wrong;
   function end() {
     if (ended.current) return; ended.current = true;
     window.setTimeout(() => {
@@ -77,7 +78,7 @@ export default function Round({ cards, state, update, onClose, stop }: Props) {
         const n = { ...s, xp: s.xp + gain, tXp: s.tXp + gain, rb: Math.max(s.rb ?? 0, sc), rn: (s.rn ?? 0) + 1, cb: Math.max(s.cb ?? 0, mc) };
         if (n.last !== t) { n.streak = n.last === yesterday() ? n.streak + 1 : 1; n.last = t; }
         n.best = Math.max(n.best, n.streak);
-        if (stop) n.pq = { ...(n.pq || {}), [stop]: 1 };
+        if (stop) { n.pq = { ...(n.pq || {}), [stop]: 1 }; const r = wrongCards.current.flatMap(w => w.ref ? [w.ref] : []); if (r.length && !s.pq?.[stop]) n.miss = { ...(n.miss || {}), [stop]: r }; }
         return n;
       };
       update(apply);

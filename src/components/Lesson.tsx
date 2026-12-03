@@ -11,10 +11,10 @@ import { CardBoard, MatchBoard, OrderBoard, SortBoard, cardParts } from './Board
 const shuffle = <T,>(a: T[]): T[] => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const KIND: Record<string, string> = { mc: 'აირჩიე სწორი პასუხი', sc: 'სიტუაცია კლასში', tf: 'სიმართლეა თუ მცდარი?', gap: 'შეავსე გამოტოვებული', ord: 'დაალაგე სწორი თანმიმდევრობით', mt: 'დააწყვილე', cls: 'დაალაგე კატეგორიებად', err: 'იპოვე შეცდომა', open: 'ჩამოაყალიბე საკუთარი სიტყვებით' };
 
-interface Inst { src: Exercise; key: number; opts?: { t: string; ok: boolean }[]; bank?: { t: string; i: number }[]; L?: { t: string; i: number }[]; R?: { t: string; i: number }[]; items?: { t: string; c: number; i: number }[] }
+interface Inst { src: Exercise; key: number; ref?: string; opts?: { t: string; ok: boolean }[]; bank?: { t: string; i: number }[]; L?: { t: string; i: number }[]; R?: { t: string; i: number }[]; items?: { t: string; c: number; i: number }[] }
 let KEY = 0;
-function inst(x: Exercise): Inst {
-  const y: Inst = { src: x, key: ++KEY };
+function inst(x: Exercise, ref?: string): Inst {
+  const y: Inst = { src: x, key: ++KEY, ref };
   if (x.k === 'tf') y.opts = [{ t: 'სიმართლეა', ok: x.a === true }, { t: 'მცდარია', ok: x.a === false }];
   else if ('o' in x) y.opts = shuffle(x.o.map((t, i) => ({ t, ok: i === x.a })));
   if (x.k === 'ord') { let b; do { b = shuffle(x.items.map((t, i) => ({ t, i }))); } while (b.every((c, j) => c.i === j)); y.bank = b; }
@@ -23,13 +23,14 @@ function inst(x: Exercise): Inst {
   return y;
 }
 
-export interface LessonRun { id: string | null; title: string; content: LessonContent; practice: boolean }
+export interface LessonRun { id: string | null; title: string; content: LessonContent; practice: boolean; refs?: string[]; fix?: string }
 interface Props { run: LessonRun; state: AppState; update: (f: (s: AppState) => AppState) => void; onClose: () => void; toast: (m: string) => void }
 
 export default function Lesson({ run, state, update, onClose, toast }: Props) {
   const total = run.content.ex.length;
   const [phase, setPhase] = useState<'card' | 'ask' | 'fb' | 'done' | 'nohearts'>(run.content.card && !run.practice ? 'card' : 'ask');
-  const [queue, setQueue] = useState<Inst[]>(() => run.content.ex.map(inst));
+  const [queue, setQueue] = useState<Inst[]>(() => run.content.ex.map((x, i) => inst(x, run.refs ? run.refs[i] : run.id ? run.id + '#' + i : undefined)));
+  const missed = useRef(new Set<string>());
   const [ok, setOk] = useState(0);
   const [mis, setMis] = useState(0);
   const [last, setLast] = useState<{ ok: boolean; ans: string; open?: boolean } | null>(null);
@@ -83,9 +84,9 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
       if (c >= 3) sfx.combo(c); else sfx.ok();
     } else {
       setCombo(0); sfx.no();
-      setMis(m => m + 1);
+      setMis(m => m + 1); if (x.ref) missed.current.add(x.ref);
       if (!run.practice) update(s => ({ ...s, hearts: Math.max(0, s.hearts - 1) }));
-      setQueue(q => [...q, inst(x.src)]);
+      setQueue(q => [...q, inst(x.src, x.ref)]);
     }
   }
   function check() {
@@ -118,7 +119,12 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
       if (n.last !== t) { n.streak = n.last === yesterday() ? n.streak + 1 : 1; n.last = t; }
       n.best = Math.max(n.best, n.streak);
       if (run.practice) n.hearts = Math.min(5, n.hearts + 1);
-      else if (run.id) { n.done = { ...n.done, [run.id]: { at: t, perfect: mis === 0 } }; if (mis === 0) n.perfect = n.perfect + 1; }
+      else if (run.id) {
+        // პირველი გავლისას დაშვებული შეცდომები გზაზე ცალკე გაჩერებად გამოჩნდება
+        if (!s0.done[run.id] && missed.current.size) n.miss = { ...(n.miss || {}), [run.id]: [...missed.current] };
+        n.done = { ...n.done, [run.id]: { at: t, perfect: mis === 0 } }; if (mis === 0) n.perfect = n.perfect + 1;
+      }
+      if (run.fix) n.fix = { ...(n.fix || {}), [run.fix]: 1 };
       return n;
     };
     update(apply);
@@ -162,7 +168,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
         <div className="thin" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: progress + '%' }} /></div>
       </div>
       {combo >= 3 && (phase === 'ask' || phase === 'fb') && <span key={combo} className="combo" role="status"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c2 4 7 7 7 12a7 7 0 0 1-14 0c0-3 2-6 4-8 1 2 2 3 3 3 0-3-1-5 0-7z" /></svg>ზედიზედ {combo}</span>}
-      {run.practice ? <span className="small mut">ვარჯიში</span> : <Energy n={hearts} />}
+      {run.practice ? <span className="small mut">{run.fix ? 'გამოსწორება' : 'ვარჯიში'}</span> : <Energy n={hearts} />}
     </header>
 
     <div className="lx"><div className="lcard">
@@ -213,7 +219,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
       </div>}
 
       {phase === 'done' && result && <Reward data={result} state={state}
-        title={run.practice ? 'ვარჯიში დასრულდა!' : 'გაკვეთილი დასრულდა!'}
+        title={run.fix ? 'შეცდომები გამოსწორებულია!' : run.practice ? 'ვარჯიში დასრულდა!' : 'გაკვეთილი დასრულდა!'}
         sub={run.practice ? 'ენერგიის ერთი ერთეული აღდგა.' : `„${run.title}“ · სკოლაში ახალი ფანჯარა აინთო`}>
         {!run.practice && run.content.ch && <div className="ch">
           <p className="eyebrow">კლასის გამოწვევა</p><p>{run.content.ch}</p>

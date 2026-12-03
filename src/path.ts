@@ -49,8 +49,11 @@ export interface Chapter { n: number; title: string; sim: Sim; area: Area; done:
 export type Stop =
   | { kind: 'lesson'; it: PathItem; done: boolean }
   | { kind: 'sim'; ch: Chapter; done: boolean }
-  | { kind: 'quick'; id: string; n: number; ids: string[]; done: boolean };
+  | { kind: 'quick'; id: string; n: number; ids: string[]; done: boolean }
+  | { kind: 'fix'; id: string; refs: string[]; scope: 'lesson' | 'segment'; title: string; done: boolean };
 
+// შეცდომები: გაკვეთილში დაშვებული შეცდომები მის შემდეგ ცალკე გაჩერებად ჩნდება; ყოველი რაუნდის შემდეგ —
+// მონაკვეთის შეჯამება (გაკვეთილებისა და რაუნდის ყველა შეცდომა). გზა მკაცრად თანმიმდევრულია.
 // რიტმი: პირველი სცენა მესამე გაკვეთილის შემდეგ, შემდეგ ყოველი ოთხი გაკვეთილის მერე მონაცვლეობით
 // სწრაფი რაუნდი (ბოლო მონაკვეთის თემებზე) და კლასის სცენა; სცენა ირჩევა იმ სფეროდან, რომლის
 // გაკვეთილებიც ახლახან გაიარე (სუსტი სფეროები წინ). სცენების ამოწურვის შემდეგ — რაუნდი ყოველ ხუთ გაკვეთილზე.
@@ -61,6 +64,8 @@ export function stopsFor(p: Profile, st: AppState, path: PathItem[]): Stop[] {
   const out: Stop[] = []; let seg: string[] = [], segAreas: string[] = [], qn = 0, chn = 0, next: 'sim' | 'quick' = 'sim', gap = 0;
   path.forEach(it => {
     out.push({ kind: 'lesson', it, done: !!st.done[it.id] }); seg.push(it.id); segAreas.push(it.area.id); gap++;
+    const lm = st.miss?.[it.id];
+    if (lm?.length) out.push({ kind: 'fix', id: 'f-' + it.id, refs: lm, scope: 'lesson', title: it.l.title, done: !!st.fix?.['f-' + it.id] });
     const need = !qn && !chn ? 3 : left.length ? 4 : 5;
     if (gap < need) return;
     gap = 0;
@@ -70,7 +75,11 @@ export function stopsFor(p: Profile, st: AppState, path: PathItem[]): Stop[] {
       out.push({ kind: 'sim', done, ch: { n: chn + 1, title: CHAPTERS[chn] || `თავი ${chn + 1}`, sim, area: areas.find(a => a.id === sim.area) || areas[0], done } });
       chn++; segAreas = []; next = 'quick';
     } else {
-      qn++; const id = 'q' + qn; out.push({ kind: 'quick', id, n: qn, ids: seg, done: !!st.pq?.[id] }); seg = []; next = 'sim';
+      qn++; const id = 'q' + qn; out.push({ kind: 'quick', id, n: qn, ids: seg, done: !!st.pq?.[id] });
+      // მონაკვეთის შეჯამება: ამ მონაკვეთის გაკვეთილებსა და რაუნდში დაშვებული ყველა შეცდომა
+      const refs = [...new Set([...seg.flatMap(l => st.miss?.[l] || []), ...(st.miss?.[id] || [])])];
+      if (refs.length) out.push({ kind: 'fix', id: 'r-' + id, refs, scope: 'segment', title: `მონაკვეთი ${qn}`, done: !!st.fix?.['r-' + id] });
+      seg = []; next = 'sim';
     }
   });
   return out;

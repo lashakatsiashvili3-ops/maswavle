@@ -32,5 +32,5 @@ export interface AppState {
   done: Record<string, { at: string; perfect: boolean }>;
   perfect: number; played: number; journal: JournalEntry[];
   sound?: boolean; q?: { day: string; p: Record<string, number>; got: boolean }; cb?: number; rb?: number; rn?: number; gifts?: number;
-  sims?: Record<string, { at: string; score: number }>; story?: Record<string, number>; pq?: Record<string, number>; spent?: number; frz?: number;
+  sims?: Record<string, { at: string; score: number }>; story?: Record<string, number>; pq?: Record<string, number>; miss?: Record<string, string[]>; fix?: Record<string, number>; spent?: number; frz?: number;
 }
