@@ -52,7 +52,7 @@ export type Stop =
   | { kind: 'quick'; id: string; n: number; ids: string[]; done: boolean }
   | { kind: 'fix'; id: string; refs: string[]; scope: 'lesson' | 'segment'; title: string; done: boolean };
 
-// შეცდომები: გაკვეთილში დაშვებული შეცდომები მის შემდეგ ცალკე გაჩერებად ჩნდება; ყოველი რაუნდის შემდეგ —
+// შეცდომები: გაკვეთილის შეცდომები ამავე გაკვეთილის ბოლოს სწორდება; ყოველი რაუნდის შემდეგ —
 // მონაკვეთის შეჯამება (გაკვეთილებისა და რაუნდის ყველა შეცდომა). გზა მკაცრად თანმიმდევრულია.
 // რიტმი: პირველი სცენა მესამე გაკვეთილის შემდეგ, შემდეგ ყოველი ოთხი გაკვეთილის მერე მონაცვლეობით
 // სწრაფი რაუნდი (ბოლო მონაკვეთის თემებზე) და კლასის სცენა; სცენა ირჩევა იმ სფეროდან, რომლის
@@ -64,8 +64,6 @@ export function stopsFor(p: Profile, st: AppState, path: PathItem[]): Stop[] {
   const out: Stop[] = []; let seg: string[] = [], segAreas: string[] = [], qn = 0, chn = 0, next: 'sim' | 'quick' = 'sim', gap = 0;
   path.forEach(it => {
     out.push({ kind: 'lesson', it, done: !!st.done[it.id] }); seg.push(it.id); segAreas.push(it.area.id); gap++;
-    const lm = st.miss?.[it.id];
-    if (lm?.length) out.push({ kind: 'fix', id: 'f-' + it.id, refs: lm, scope: 'lesson', title: it.l.title, done: !!st.fix?.['f-' + it.id] });
     const need = !qn && !chn ? 3 : left.length ? 4 : 5;
     if (gap < need) return;
     gap = 0;

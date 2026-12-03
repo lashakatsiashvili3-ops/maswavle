@@ -11,7 +11,7 @@ import { CardBoard, MatchBoard, OrderBoard, SortBoard, cardParts } from './Board
 const shuffle = <T,>(a: T[]): T[] => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const KIND: Record<string, string> = { mc: 'აირჩიე სწორი პასუხი', sc: 'სიტუაცია კლასში', tf: 'სიმართლეა თუ მცდარი?', gap: 'შეავსე გამოტოვებული', ord: 'დაალაგე სწორი თანმიმდევრობით', mt: 'დააწყვილე', cls: 'დაალაგე კატეგორიებად', err: 'იპოვე შეცდომა', open: 'ჩამოაყალიბე საკუთარი სიტყვებით' };
 
-interface Inst { src: Exercise; key: number; ref?: string; opts?: { t: string; ok: boolean }[]; bank?: { t: string; i: number }[]; L?: { t: string; i: number }[]; R?: { t: string; i: number }[]; items?: { t: string; c: number; i: number }[] }
+interface Inst { src: Exercise; key: number; ref?: string; retry?: boolean; opts?: { t: string; ok: boolean }[]; bank?: { t: string; i: number }[]; L?: { t: string; i: number }[]; R?: { t: string; i: number }[]; items?: { t: string; c: number; i: number }[] }
 let KEY = 0;
 function inst(x: Exercise, ref?: string): Inst {
   const y: Inst = { src: x, key: ++KEY, ref };
@@ -28,7 +28,7 @@ interface Props { run: LessonRun; state: AppState; update: (f: (s: AppState) => 
 
 export default function Lesson({ run, state, update, onClose, toast }: Props) {
   const total = run.content.ex.length;
-  const [phase, setPhase] = useState<'card' | 'ask' | 'fb' | 'done' | 'nohearts'>(run.content.card && !run.practice ? 'card' : 'ask');
+  const [phase, setPhase] = useState<'card' | 'ask' | 'fb' | 'fixintro' | 'done' | 'nohearts'>(run.content.card && !run.practice ? 'card' : 'ask');
   const [queue, setQueue] = useState<Inst[]>(() => run.content.ex.map((x, i) => inst(x, run.refs ? run.refs[i] : run.id ? run.id + '#' + i : undefined)));
   const missed = useRef(new Set<string>());
   const [ok, setOk] = useState(0);
@@ -86,7 +86,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
       setCombo(0); sfx.no();
       setMis(m => m + 1); if (x.ref) missed.current.add(x.ref);
       if (!run.practice) update(s => ({ ...s, hearts: Math.max(0, s.hearts - 1) }));
-      setQueue(q => [...q, inst(x.src, x.ref)]);
+      setQueue(q => [...q, { ...inst(x.src, x.ref), retry: true }]);
     }
   }
   function check() {
@@ -102,7 +102,8 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
     if (!run.practice && hearts <= 0 && last && !last.ok) { setPhase('nohearts'); return; }
     const rest = queue.slice(1);
     if (!rest.length) { finish(); return; }
-    setQueue(rest); setPhase('ask');
+    // ძირითადი დავალებების შემდეგ: შეცდომების გასწორება ამავე გაკვეთილის ბოლოს
+    setQueue(rest); setPhase(rest[0].retry && !queue[0].retry && !run.fix ? 'fixintro' : 'ask');
   }
   function finish() {
     const before = earned(state);
@@ -175,7 +176,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
       {phase === 'card' && <CardBoard title={run.title} goal={run.content.goal} text={run.content.card!} std={run.content.std} shown={shown} />}
 
       {(phase === 'ask' || phase === 'fb') && s && <div key={x.key}>
-        <p className="eyebrow kindrow"><KindIcon k={s.k} />{KIND[s.k]}<span className="kcount">{Math.min(ok + 1, total)} / {total}</span></p>
+        <p className="eyebrow kindrow">{x.retry && !run.fix ? <span className="fixtag">გასწორება</span> : null}<KindIcon k={s.k} />{KIND[s.k]}<span className="kcount">{Math.min(ok + 1, total)} / {total}</span></p>
         {s.k === 'gap'
           ? <h2 className="q">{s.q.split('___')[0]}<span className="blank">{sel !== null && x.opts ? x.opts[sel].t : '\u00a0'}</span>{s.q.split('___')[1]}</h2>
           : <h2 className="q">{s.q}</h2>}
@@ -229,6 +230,11 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
         {run.content.src && !run.practice && <p className="small mut">წყარო: {run.content.src}</p>}
       </Reward>}
 
+      {phase === 'fixintro' && <div className="res fixintro">
+        <span className="fx-ic" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M9 12l2 2 4-4" /></svg></span>
+        <h2>გავასწოროთ შეცდომები</h2>
+        <p className="mut">{queue.filter(q => q.retry).length} დავალებაში შეცდი. გაკვეთილი დასრულდება, როცა ყველას სწორად შეასრულებ.</p>
+      </div>}
       {phase === 'nohearts' && <div className="res">
         <Energy n={0} />
         <h2>ენერგია ამოიწურა</h2>
@@ -245,6 +251,7 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
       {phase === 'done' && (!run.practice && run.content.ch
         ? <><button className="btn quiet" onClick={onClose}>გამოტოვება</button><button className="btn" ref={footRef} onClick={saveChallenge}>ჟურნალში შენახვა</button></>
         : <><span /><button className="btn" ref={footRef} onClick={onClose}>დასრულება</button></>)}
+      {phase === 'fixintro' && <><span /><button className="btn" ref={footRef} onClick={() => setPhase('ask')}>გასწორების დაწყება <Arrow /></button></>}
       {phase === 'nohearts' && <><span /><button className="btn" onClick={onClose}>მთავარზე დაბრუნება</button></>}
     </div></footer>
 
