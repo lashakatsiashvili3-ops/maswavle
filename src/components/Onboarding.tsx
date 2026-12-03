@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Profile } from '../types';
 import { SUBJECTS_ON, subjectById } from '../catalog';
 import { DirectionPicker, ExpPicker, GoalPicker, LevelPicker, ModePicker, RolePicker, SelfPicker, SubjectPicker } from './Settings';
-import { areasFor, buildPath, expOf, LVL_NAMES, rated } from '../path';
+import { buildPath, expOf, rated, SEQUENCE } from '../path';
 import { LeafMark } from './Icons';
 import AccountBox from './AccountBox';
 import type { Account, AccountInfo } from '../account';
@@ -24,7 +24,7 @@ export default function Onboarding({ onDone, acc, account }: { onDone: (p: Profi
     { key: 'exp', t: 'რამდენი ხანია ასწავლი?', d: 'გამოცდილება განსაზღვრავს, რა სიღრმიდან დაიწყება შენი გზა.', ok: true, body: <ExpPicker value={p.exp} onChange={exp => set({ exp })} /> },
     { key: 'self', t: 'როგორ აფასებ საკუთარ კომპეტენციას?', d: 'შეაფასე თითოეული სფერო. სწორი ან არასწორი პასუხი არ არსებობს: შენი გზა სუსტ სფეროებს წინ წამოწევს და ძლიერებში ღრმა საკითხებით დაიწყება.', ok: rated(p), body: <SelfPicker p={p} set={set} /> },
     { key: 'path', t: 'შენი გზა: ' + expOf(p).path, d: 'საერთო პედაგოგიური ბირთვი, მორგებული შენს გამოცდილებასა და თვითშეფასებაზე. გზას ნებისმიერ დროს შეცვლი პროფილში.', ok: true, body: <PathSummary p={p} /> },
-    { key: 'goal', t: 'დღის მიზანი', d: 'ერთი გაკვეთილი დაახლოებით ათ შუქს გაძლევს. შუქით სასწავლო წლის ახალ თავებს ანთებ, სერიას იცავ და ენერგიას აღიდგენ.', ok: true, body: <GoalPicker value={p.goal} onChange={goal => set({ goal })} /> },
+    { key: 'goal', t: 'დღის მიზანი', d: 'ერთი გაკვეთილი დაახლოებით ათ შუქს გაძლევს. შუქით სერიას იცავ, ენერგიას აღიდგენ და მინიშნებებს იღებ.', ok: true, body: <GoalPicker value={p.goal} onChange={goal => set({ goal })} /> },
   ];
   const steps = special ? all.filter(s => ['hello', 'dir', 'exp', 'self', 'path', 'goal'].includes(s.key)) : all.filter(s => ['hello', 'dir', 'exp', 'self', 'path', 'goal'].includes(s.key) || (SUBJECTS_ON && !['exp', 'self', 'path'].includes(s.key)));
   const s = steps[Math.min(step, steps.length - 1)];
@@ -57,11 +57,11 @@ export default function Onboarding({ onDone, acc, account }: { onDone: (p: Profi
 // შეჯამება: საიდან იწყება გზა თითოეულ სფეროში
 function PathSummary({ p }: { p: Profile }) {
   const path = buildPath(p);
-  const first = (id: string) => path.find(i => i.area.id === id)?.lvl;
-  const list = areasFor(p).map(a => ({ a, r: p.self[a.id] ?? 2 })).sort((x, y) => x.r - y.r);
+  const seq = SEQUENCE[p.direction === 'special' ? 'special' : 'general'];
   return <div className="psum">
-    {list.map(({ a, r }) => <div key={a.id} className="psrow"><i style={{ background: a.color }} aria-hidden="true" /><span><b>{a.title}</b>
-      <em>{r <= 2 ? 'პრიორიტეტი · ' : ''}იწყება: {LVL_NAMES[first(a.id) ?? 'a']}</em></span></div>)}
-    <p className="mut small">გზაში {path.length} გაკვეთილია. სუსტი სფეროების გაკვეთილები უფრო ხშირად შეგხვდება.</p>
+    {seq.map((st, si) => { const its = path.filter(i => i.stage === si), mods = new Set(its.map(i => i.m.id)).size;
+      return <div key={si} className="psrow"><i style={{ background: ['#7fd1ae', '#ffcf85', '#c9a3e6'][si] }} aria-hidden="true" /><span><b>ეტაპი {si + 1}: {st.title}</b>
+        <em>{mods ? `${mods} მოდული · ${its.length} გაკვეთილი` : 'შენი გამოცდილებით გამოტოვებულია'}</em></span></div>; })}
+    <p className="mut small">მოდულები და გაკვეთილები მკაცრად განსაზღვრული რიგით მიდის: ყოველი მომდევნო იხსნება წინას გავლის შემდეგ.</p>
   </div>;
 }

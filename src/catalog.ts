@@ -47,6 +47,7 @@ export function nextLesson(tracks: Track[], st: AppState): { m: Module; l: Lesso
 export function allModules(): Module[] {
   return [...CATALOG.core.modules, ...CATALOG.subjects.flatMap(s => [...s.did, ...s.know]), ...CATALOG.roles.flatMap(r => r.modules), ...CATALOG.special.tracks.flatMap(t => t.modules)];
 }
+export const findModule = (id: string) => allModules().find(m => m.id === id) || null;
 export function findLesson(id: string): { m: Module; l: LessonRef } | null {
   for (const m of allModules()) for (const l of m.lessons) if (l.id === id) return { m, l };
   return null;

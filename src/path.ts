@@ -1,4 +1,4 @@
-import { CATALOG, findLesson, hasContent } from './catalog';
+import { CATALOG, findModule, hasContent } from './catalog';
 import { SIMS } from './content/sims';
 import type { Sim } from './content/sims';
 import type { AppState, Area, Exp, Lvl, Module, LessonRef, Profile } from './types';
@@ -26,19 +26,42 @@ export const areasFor = (p: Profile): Area[] => CATALOG.paths[p.direction === 's
 export const expOf = (p: Profile) => EXPS.find(e => e.id === p.exp) || EXPS[1];
 export const rated = (p: Profile) => areasFor(p).every(a => p.self[a.id] >= 1);
 
-export interface PathItem { id: string; area: Area; lvl: Lvl; m: Module; l: LessonRef }
 
-// გზა: სუსტი სფეროები წინ და ორმაგი წონით; თითოეულ სფეროში საწყისი დონიდან ზემოთ
+// მოდულების მკაცრი, მიზანზე ორიენტირებული თანმიმდევრობა: სამი ეტაპი, საფუძვლებიდან ექსპერტიზამდე.
+// მოდული მთლიანად გაივლება, გაკვეთილები — მოდულის რიგით. გამოტოვდება მხოლოდ ის მოდული, რომლის
+// ყველა გაკვეთილი მომხმარებლის საწყის დონეზე დაბალია (თვითშეფასებითა და გამოცდილებით).
+export const SEQUENCE: Record<'general' | 'special', { title: string; goal: string; mods: string[] }[]> = {
+  general: [
+    { title: 'საფუძვლები', goal: 'დაგეგმო, წარმართო და შეაფასო გაკვეთილი უსაფრთხო, ინკლუზიურ გარემოში',
+      mods: ['core-1', 'core-2', 'core-6', 'core-3', 'core-5', 'core-8', 'core-4', 'core-7', 'core-21', 'core-10', 'core-11'] },
+    { title: 'პრაქტიკის გაღრმავება', goal: 'გააძლიერო სწავლება ყველა მოსწავლისთვის და განავითარო საკუთარი პრაქტიკა',
+      mods: ['core-9', 'core-20', 'core-24', 'core-23', 'core-25', 'core-12', 'core-22', 'core-26'] },
+    { title: 'ექსპერტიზა და ლიდერობა', goal: 'გაუძღვე ცვლილებას სკოლის დონეზე და დაეხმარო კოლეგებს',
+      mods: ['core-13', 'core-14', 'core-15', 'core-16', 'core-17', 'core-18', 'core-19'] },
+  ],
+  special: [
+    { title: 'საფუძვლები', goal: 'შეაფასო საჭიროება, შეადგინო ინდივიდუალური გეგმა და დაგეგმო მხარდაჭერა',
+      mods: ['sp-found-1', 'sp-found-2', 'sp-found-3', 'sp-found-4', 'sp-found-5', 'sp-found-6', 'sp-found-7', 'sp-found-8'] },
+    { title: 'საჭიროებები და ინტერვენციები', goal: 'მოარგო სწავლება კონკრეტულ საჭიროებებს და მართო მრავალსაფეხურიანი მხარდაჭერა',
+      mods: ['sp-needs-1', 'sp-needs-2', 'sp-needs-3', 'sp-needs-4', 'sp-needs-5', 'sp-needs-6', 'sp-needs-7', 'sp-needs-8', 'sp-found-9', 'sp-found-10', 'sp-needs-9', 'sp-found-11'] },
+    { title: 'ექსპერტიზა და ლიდერობა', goal: 'გაუძღვე ინკლუზიურ პრაქტიკას სკოლაში და მოამზადო კოლეგები და ოჯახები',
+      mods: ['sp-lead-1', 'sp-lead-2', 'sp-lead-3', 'sp-lead-4', 'sp-lead-5', 'sp-lead-6', 'sp-lead-7'] },
+  ],
+};
+export interface PathItem { id: string; area: Area; lvl: Lvl; m: Module; l: LessonRef; stage: number; k: number; of: number }
+
 export function buildPath(p: Profile): PathItem[] {
-  const list = areasFor(p).map((a, i) => ({ a, r: p.self[a.id] ?? 2, i })).sort((x, y) => x.r - y.r || x.i - y.i);
-  const qs = list.map(({ a, r }) => {
-    const from = LV.indexOf(levelFor(p.exp, r));
-    return { w: r <= 2 ? 2 : 1, q: LV.slice(from).flatMap(lv => a[lv].map(id => ({ id, area: a, lvl: lv }))) };
-  });
+  const areas = areasFor(p);
+  const where: Record<string, { area: Area; lvl: Lvl }> = {};
+  areas.forEach(a => LV.forEach(lv => a[lv].forEach(id => { where[id] = { area: a, lvl: lv }; })));
+  const start = (a: Area) => LV.indexOf(levelFor(p.exp, p.self[a.id] ?? 2));
   const out: PathItem[] = [];
-  while (qs.some(x => x.q.length)) for (const x of qs) for (let k = 0; k < x.w && x.q.length; k++) {
-    const it = x.q.shift()!; const f = findLesson(it.id); if (f) out.push({ ...it, ...f });
-  }
+  SEQUENCE[p.direction === 'special' ? 'special' : 'general'].forEach((st, si) => st.mods.forEach(mid => {
+    const m = findModule(mid); if (!m) return;
+    const ls = m.lessons.filter(l => where[l.id]);
+    if (ls.every(l => LV.indexOf(where[l.id].lvl) < start(where[l.id].area))) return;
+    ls.forEach((l, k) => out.push({ id: l.id, ...where[l.id], m, l, stage: si, k: k + 1, of: ls.length }));
+  }));
   return out;
 }
 export const nextInPath = (path: PathItem[], st: AppState) => path.find(i => !st.done[i.id] && hasContent(i.id)) || null;
@@ -80,6 +103,8 @@ export function stopsFor(p: Profile, st: AppState, path: PathItem[]): Stop[] {
       seg = []; next = 'sim';
     }
   });
+  // დარჩენილი სცენები მოკლე გზის ბოლოს
+  left.forEach(sim => { const done = !!st.sims?.[sim.id]; out.push({ kind: 'sim', done, ch: { n: chn + 1, title: CHAPTERS[chn] || `თავი ${chn + 1}`, sim, area: areas.find(a => a.id === sim.area) || areas[0], done } }); chn++; });
   return out;
 }
 

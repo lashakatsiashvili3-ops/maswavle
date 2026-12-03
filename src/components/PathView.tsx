@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AppState, LessonRef, Module } from '../types';
 import { hasContent, LESSONS, readyCount, totalCount, tracksFor } from '../catalog';
 import type { Track } from '../catalog';
-import { buildPath, expOf, rated, stopsFor } from '../path';
+import { buildPath, rated, stopsFor, SEQUENCE } from '../path';
 import type { Stop } from '../path';
 import type { Sim } from '../content/sims';
 import { questView, GIFT, levelOf } from '../fun';
@@ -29,6 +29,10 @@ export default function PathView({ state, openLesson, practice, quick, quickStop
   };
   // მხოლოდ გავლილი და მიმდინარე პუნქტი იხსნება
   const tryGo = (x: Stop, i: number) => { if (x.done || i === ci) go(x); else toast('ეს პუნქტი წინა პუნქტის გავლის შემდეგ გაიხსნება'); };
+  // მიმდინარე ეტაპი და მისი მიზანი
+  const seq = SEQUENCE[p.direction === 'special' ? 'special' : 'general'];
+  const curL = path.find(i => !state.done[i.id]) || path[path.length - 1];
+  const stage = seq[curL?.stage ?? 0];
   const goalPct = Math.min(1, state.tXp / Math.max(1, p.goal));
   const curTitle = !cur ? 'მთელი გზა გავლილია' : cur.kind === 'sim' ? cur.ch.sim.title : cur.kind === 'quick' ? 'სწრაფი რაუნდი: ბოლო თემები' : cur.kind === 'fix' ? (cur.scope === 'lesson' ? `შეცდომები: ${cur.title}` : `შეჯამება: ${cur.title}`) : cur.it.l.title;
   const curMeta = !cur ? null : cur.kind === 'sim' ? <><StarIco s={13} /> კლასის სცენა · {cur.ch.title.split(':')[0]}</> : cur.kind === 'quick' ? <><BoltIco /> სიმართლე თუ მცდარი · 75 წამი</> : cur.kind === 'fix' ? <><Ic d={FIX} s={13} /> {cur.refs.length} დავალება გასასწორებლად</> : <><ClockSm /> {mins(cur.it.id)} წუთი</>;
@@ -37,8 +41,9 @@ export default function PathView({ state, openLesson, practice, quick, quickStop
 
   return <div className="home">
     <section className="ph">
-      {chap && <span className="ph-chip"><StarIco s={12} /> თავი {chap.n} · {chap.title.split(':')[0]}</span>}
-      <h1>{expOf(p).path}</h1>
+      <span className="ph-chip">ეტაპი {(curL?.stage ?? 0) + 1} / {seq.length}{chap && <> · <StarIco s={12} /> {chap.title.split(':')[0]}</>}</span>
+      <h1>{stage.title}</h1>
+      <p className="ph-goal"><b>ეტაპის მიზანი:</b> {stage.goal}</p>
       <LevelLine xp={state.xp} />
       {!rated(p) && <button className="ph-note" onClick={goProfile}><Spark /> შეაფასე საკუთარი კომპეტენცია <Arrow /></button>}
     </section>
@@ -46,7 +51,7 @@ export default function PathView({ state, openLesson, practice, quick, quickStop
     <NightPath stops={stops} ci={ci} go={tryGo} />
 
     <section className="sheet">
-      <div className="sh-talk"><Mentor /><div className="sh-bub"><b>{curHead}</b><p>{curTitle}</p>{curMeta && <span className="sh-meta">{curMeta}</span>}</div></div>
+      <div className="sh-talk"><Mentor /><div className="sh-bub"><b>{curHead}</b><p>{curTitle}</p>{curMeta && <span className="sh-meta">{curMeta}</span>}{cur?.kind === 'lesson' && <span className="sh-mod">მოდული: {cur.it.m.title} · გაკვეთილი {cur.it.k} / {cur.it.of}</span>}</div></div>
       {cur ? <button className="btn wide" onClick={() => tryGo(cur, ci)}>{curBtn} <Arrow /></button>
         : <button className="btn wide" onClick={quick}>სწრაფი რაუნდი <Arrow /></button>}
       <div className="sh-stats">
@@ -110,7 +115,7 @@ function NightPath({ stops, ci, go }: { stops: Stop[]; ci: number; go: (x: Stop,
   const deco = win.map((_, i) => { const g = from + i, side = g % 2 ? 'l' : 'r'; return { kind: ['tree', 'lamp', 'house', 'tree', 'books', 'pine'][g % 6], side, y: pos[i].y + 10 }; });
   const info = (x: Stop) => {
     const title = x.kind === 'lesson' ? x.it.l.title : x.kind === 'sim' ? x.ch.sim.title : x.kind === 'fix' ? (x.scope === 'lesson' ? `შეცდომები: ${x.title}` : `შეჯამება: ${x.title}`) : 'სწრაფი რაუნდი';
-    const kind = x.kind === 'lesson' ? x.it.area.title : x.kind === 'sim' ? `კლასის სცენა · ${x.ch.title.split(':')[0]}` : x.kind === 'fix' ? `შეცდომების გამოსწორება · ${x.refs.length} დავალება` : 'ბოლო თემების გამეორება';
+    const kind = x.kind === 'lesson' ? `${x.it.m.title} · ${x.it.k} / ${x.it.of}` : x.kind === 'sim' ? `კლასის სცენა · ${x.ch.title.split(':')[0]}` : x.kind === 'fix' ? `შეცდომების გამოსწორება · ${x.refs.length} დავალება` : 'ბოლო თემების გამეორება';
     const color = x.kind === 'lesson' ? x.it.area.color : x.kind === 'sim' ? '#c9a3e6' : x.kind === 'fix' ? '#ff9f8a' : '#ffcf85';
     const icon = x.kind === 'lesson' ? AREA_ICON[x.it.area.id] || AREA_ICON.teach : x.kind === 'sim' ? BOARD : x.kind === 'fix' ? FIX : '';
     return { title, kind, color, icon };
