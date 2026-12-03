@@ -30,13 +30,13 @@ export default function PathView({ state, openLesson, practice, quick, quickStop
   // მხოლოდ გავლილი და მიმდინარე პუნქტი იხსნება
   const tryGo = (x: Stop, i: number) => { if (x.done || i === ci) go(x); else toast('ეს პუნქტი წინა პუნქტის გავლის შემდეგ გაიხსნება'); };
   // მიმდინარე ეტაპი და მისი მიზანი
-  const seq = SEQUENCE[p.direction === 'special' ? 'special' : 'general'];
+  const seq = SEQUENCE[p.direction];
   const curL = path.find(i => !state.done[i.id]) || path[path.length - 1];
   const stage = seq[curL?.stage ?? 0];
   const goalPct = Math.min(1, state.tXp / Math.max(1, p.goal));
   const curTitle = !cur ? 'მთელი გზა გავლილია' : cur.kind === 'sim' ? cur.ch.sim.title : cur.kind === 'quick' ? 'სწრაფი რაუნდი: ბოლო თემები' : cur.kind === 'fix' ? (cur.scope === 'lesson' ? `შეცდომები: ${cur.title}` : `შეჯამება: ${cur.title}`) : cur.it.l.title;
-  const curMeta = !cur ? null : cur.kind === 'sim' ? <><StarIco s={13} /> კლასის სცენა · {cur.ch.title.split(':')[0]}</> : cur.kind === 'quick' ? <><BoltIco /> სიმართლე თუ მცდარი · 75 წამი</> : cur.kind === 'fix' ? <><Ic d={FIX} s={13} /> {cur.refs.length} დავალება გასასწორებლად</> : <><ClockSm /> {mins(cur.it.id)} წუთი</>;
-  const curHead = !cur ? 'ყოჩაღ!' : cur.kind === 'sim' ? 'კლასში შედიხარ' : cur.kind === 'quick' ? 'შეამოწმე თავი' : cur.kind === 'fix' ? 'გამოასწორე შეცდომები' : 'შემდეგი გაჩერება';
+  const curMeta = !cur ? null : cur.kind === 'sim' ? <><StarIco s={13} /> {p.direction === 'abit' ? 'სცენა' : 'კლასის სცენა'} · {cur.ch.title.split(':')[0]}</> : cur.kind === 'quick' ? <><BoltIco /> სიმართლე თუ მცდარი · 75 წამი</> : cur.kind === 'fix' ? <><Ic d={FIX} s={13} /> {cur.refs.length} დავალება გასასწორებლად</> : <><ClockSm /> {mins(cur.it.id)} წუთი</>;
+  const curHead = !cur ? 'ყოჩაღ!' : cur.kind === 'sim' ? (p.direction === 'abit' ? 'სცენა გელოდება' : 'კლასში შედიხარ') : cur.kind === 'quick' ? 'შეამოწმე თავი' : cur.kind === 'fix' ? 'გამოასწორე შეცდომები' : 'შემდეგი გაჩერება';
   const curBtn = !cur ? '' : cur.kind === 'sim' ? 'სცენის დაწყება' : cur.kind === 'quick' ? 'რაუნდის დაწყება' : cur.kind === 'fix' ? 'გამოსწორების დაწყება' : 'გზის გაგრძელება';
 
   return <div className="home">
@@ -45,7 +45,7 @@ export default function PathView({ state, openLesson, practice, quick, quickStop
       <h1>{stage.title}</h1>
       <p className="ph-goal"><b>ეტაპის მიზანი:</b> {stage.goal}</p>
       <LevelLine xp={state.xp} />
-      {!rated(p) && <button className="ph-note" onClick={goProfile}><Spark /> შეაფასე საკუთარი კომპეტენცია <Arrow /></button>}
+      {p.direction !== 'abit' && !rated(p) && <button className="ph-note" onClick={goProfile}><Spark /> შეაფასე საკუთარი კომპეტენცია <Arrow /></button>}
     </section>
 
     <NightPath stops={stops} ci={ci} go={tryGo} />
@@ -90,6 +90,10 @@ const AREA_ICON: Record<string, string> = {
   behav: 'M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6zM9 12l2 2 4-4',
   comm: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
   family: 'M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-5h4v5',
+  sys: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z',
+  learn: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
+  test: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12l2 2 4-4M8 18h8',
+  self: 'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10zM9 12h2l1-2 1 3 1-1h1',
   needs: 'M10 3h4v3a2 2 0 1 0 4 0h3v4h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V6h7z',
 };
 const FIX = 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5M9 12l2 2 4-4';
@@ -115,7 +119,7 @@ function NightPath({ stops, ci, go }: { stops: Stop[]; ci: number; go: (x: Stop,
   const deco = win.map((_, i) => { const g = from + i, side = g % 2 ? 'l' : 'r'; return { kind: ['tree', 'lamp', 'house', 'tree', 'books', 'pine'][g % 6], side, y: pos[i].y + 10 }; });
   const info = (x: Stop) => {
     const title = x.kind === 'lesson' ? x.it.l.title : x.kind === 'sim' ? x.ch.sim.title : x.kind === 'fix' ? (x.scope === 'lesson' ? `შეცდომები: ${x.title}` : `შეჯამება: ${x.title}`) : 'სწრაფი რაუნდი';
-    const kind = x.kind === 'lesson' ? `${x.it.m.title} · ${x.it.k} / ${x.it.of}` : x.kind === 'sim' ? `კლასის სცენა · ${x.ch.title.split(':')[0]}` : x.kind === 'fix' ? `შეცდომების გამოსწორება · ${x.refs.length} დავალება` : 'ბოლო თემების გამეორება';
+    const kind = x.kind === 'lesson' ? `${x.it.m.title} · ${x.it.k} / ${x.it.of}` : x.kind === 'sim' ? `სცენა · ${x.ch.title.split(':')[0]}` : x.kind === 'fix' ? `შეცდომების გამოსწორება · ${x.refs.length} დავალება` : 'ბოლო თემების გამეორება';
     const color = x.kind === 'lesson' ? x.it.area.color : x.kind === 'sim' ? '#c9a3e6' : x.kind === 'fix' ? '#ff9f8a' : '#ffcf85';
     const icon = x.kind === 'lesson' ? AREA_ICON[x.it.area.id] || AREA_ICON.teach : x.kind === 'sim' ? BOARD : x.kind === 'fix' ? FIX : '';
     return { title, kind, color, icon };

@@ -12,10 +12,10 @@ export default function Onboarding({ onDone, acc, account }: { onDone: (p: Profi
   const [step, setStep] = useState(0);
   const [p, setP] = useState<Profile>({ direction: 'general', role: 'subject', subjects: [], main: null, levels: [], mode: 'both', goal: 20, unlockAll: false, exp: 'e1', self: {} });
   const set = (x: Partial<Profile>) => setP(o => ({ ...o, ...x }));
-  const special = p.direction === 'special';
+  const special = p.direction === 'special', abit = p.direction === 'abit';
 
   const all = [
-    { key: 'hello', t: 'დამეხმარე · მასწავლე · გამაძლიერე', d: 'მასწავლე მასწავლებლის მეგზურია. ყოველდღე ხუთიდან ათ წუთამდე: ერთი პროფესიული იდეა, მოკლე დავალებები, კლასის სიმულაციები და ერთი პრაქტიკული ნაბიჯი შენი კლასისთვის.', ok: true, body: <div className="trio">{['დამეხმარე', 'მასწავლე', 'გამაძლიერე'].map((w, i) => <div key={w} className={'tri' + (i === 1 ? ' on' : '')} style={{ animationDelay: i * .4 + 's' }}><LeafMark size={i === 1 ? 64 : 48} /><span>{w}</span></div>)}</div> },
+    { key: 'hello', t: 'დამეხმარე · მასწავლე · გამაძლიერე', d: 'მასწავლე მასწავლებლისა და აბიტურიენტის მეგზურია. ყოველდღე ხუთიდან ათ წუთამდე: ერთი პროფესიული იდეა, მოკლე დავალებები, კლასის სიმულაციები და ერთი პრაქტიკული ნაბიჯი შენი კლასისთვის.', ok: true, body: <div className="trio">{['დამეხმარე', 'მასწავლე', 'გამაძლიერე'].map((w, i) => <div key={w} className={'tri' + (i === 1 ? ' on' : '')} style={{ animationDelay: i * .4 + 's' }}><LeafMark size={i === 1 ? 64 : 48} /><span>{w}</span></div>)}</div> },
     { key: 'dir', t: 'შენი მიმართულება', d: 'მიმართულება განსაზღვრავს, რომელ ბილიკს ნახავ.', ok: true, body: <DirectionPicker value={p.direction} onChange={direction => set({ direction })} /> },
     { key: 'role', t: 'შენი პროფესიული როლი', d: 'როლის მიხედვით ბილიკს დამატებითი მოდულები ემატება.', ok: true, body: <RolePicker value={p.role} onChange={role => set({ role, levels: role === 'primary' && !p.levels.length ? ['primary'] : p.levels })} /> },
     { key: 'subj', t: 'რომელ საგანს ასწავლი?', d: 'შეგიძლია რამდენიმე აირჩიო. პირველი არჩეული ძირითადი საგანი იქნება.', ok: p.role !== 'subject' || p.subjects.length > 0, body: <SubjectPicker p={p} set={set} /> },
@@ -23,10 +23,10 @@ export default function Onboarding({ onDone, acc, account }: { onDone: (p: Profi
     { key: 'mode', t: 'რა გინდა, რომ ისწავლო?', d: 'საერთო პედაგოგიური ბირთვი ყველასთვის ხელმისაწვდომია. რეჟიმს ნებისმიერ დროს შეცვლი პროფილში.', ok: true, body: <ModePicker value={p.mode} onChange={mode => set({ mode })} /> },
     { key: 'exp', t: 'რამდენი ხანია ასწავლი?', d: 'გამოცდილება განსაზღვრავს, რა სიღრმიდან დაიწყება შენი გზა.', ok: true, body: <ExpPicker value={p.exp} onChange={exp => set({ exp })} /> },
     { key: 'self', t: 'როგორ აფასებ საკუთარ კომპეტენციას?', d: 'შეაფასე თითოეული სფერო. სწორი ან არასწორი პასუხი არ არსებობს: შენი გზა სუსტ სფეროებს წინ წამოწევს და ძლიერებში ღრმა საკითხებით დაიწყება.', ok: rated(p), body: <SelfPicker p={p} set={set} /> },
-    { key: 'path', t: 'შენი გზა: ' + expOf(p).path, d: 'საერთო პედაგოგიური ბირთვი, მორგებული შენს გამოცდილებასა და თვითშეფასებაზე. გზას ნებისმიერ დროს შეცვლი პროფილში.', ok: true, body: <PathSummary p={p} /> },
+    { key: 'path', t: abit ? 'შენი გზა: აბიტურიენტის გზა' : 'შენი გზა: ' + expOf(p).path, d: abit ? 'სამი ეტაპი სექტემბრიდან ივლისამდე: სისტემა და გეგმა, როგორ ვისწავლოთ, გამოცდისთვის მზადყოფნა. ყოველდღე ხუთიდან ათ წუთამდე.' : 'საერთო პედაგოგიური ბირთვი, მორგებული შენს გამოცდილებასა და თვითშეფასებაზე. გზას ნებისმიერ დროს შეცვლი პროფილში.', ok: true, body: <PathSummary p={p} /> },
     { key: 'goal', t: 'დღის მიზანი', d: 'ერთი გაკვეთილი დაახლოებით ათ შუქს გაძლევს. შუქით სერიას იცავ, ენერგიას აღიდგენ და მინიშნებებს იღებ.', ok: true, body: <GoalPicker value={p.goal} onChange={goal => set({ goal })} /> },
   ];
-  const steps = special ? all.filter(s => ['hello', 'dir', 'exp', 'self', 'path', 'goal'].includes(s.key)) : all.filter(s => ['hello', 'dir', 'exp', 'self', 'path', 'goal'].includes(s.key) || (SUBJECTS_ON && !['exp', 'self', 'path'].includes(s.key)));
+  const steps = abit ? all.filter(s => ['hello', 'dir', 'path', 'goal'].includes(s.key)) : special ? all.filter(s => ['hello', 'dir', 'exp', 'self', 'path', 'goal'].includes(s.key)) : all.filter(s => ['hello', 'dir', 'exp', 'self', 'path', 'goal'].includes(s.key) || (SUBJECTS_ON && !['exp', 'self', 'path'].includes(s.key)));
   const s = steps[Math.min(step, steps.length - 1)];
   const next = () => {
     if (s.key === 'subj' && p.levels.length === 0 && p.main) {
@@ -57,7 +57,7 @@ export default function Onboarding({ onDone, acc, account }: { onDone: (p: Profi
 // შეჯამება: საიდან იწყება გზა თითოეულ სფეროში
 function PathSummary({ p }: { p: Profile }) {
   const path = buildPath(p);
-  const seq = SEQUENCE[p.direction === 'special' ? 'special' : 'general'];
+  const seq = SEQUENCE[p.direction];
   return <div className="psum">
     {seq.map((st, si) => { const its = path.filter(i => i.stage === si), mods = new Set(its.map(i => i.m.id)).size;
       return <div key={si} className="psrow"><i style={{ background: ['#7fd1ae', '#ffcf85', '#c9a3e6'][si] }} aria-hidden="true" /><span><b>ეტაპი {si + 1}: {st.title}</b>

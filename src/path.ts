@@ -1,7 +1,7 @@
 import { CATALOG, findModule, hasContent } from './catalog';
 import { SIMS } from './content/sims';
 import type { Sim } from './content/sims';
-import type { AppState, Area, Exp, Lvl, Module, LessonRef, Profile } from './types';
+import type { AppState, Area, Direction, Exp, Lvl, Module, LessonRef, Profile } from './types';
 
 // გამოცდილების საფეხურები და მათი საწყისი გზა
 export const EXPS: { id: Exp; title: string; path: string; desc: string }[] = [
@@ -22,7 +22,7 @@ const LV: Lvl[] = ['a', 'b', 'c'];
 const MATRIX: Lvl[][] = [['a', 'a', 'a', 'a'], ['a', 'a', 'b', 'b'], ['a', 'b', 'b', 'c'], ['b', 'b', 'c', 'c']];
 export const levelFor = (exp: Exp, rating: number): Lvl => MATRIX[Math.min(4, Math.max(1, rating)) - 1][EXPS.findIndex(e => e.id === exp)];
 
-export const areasFor = (p: Profile): Area[] => CATALOG.paths[p.direction === 'special' ? 'special' : 'general'];
+export const areasFor = (p: Profile): Area[] => CATALOG.paths[p.direction] || CATALOG.paths.general;
 export const expOf = (p: Profile) => EXPS.find(e => e.id === p.exp) || EXPS[1];
 export const rated = (p: Profile) => areasFor(p).every(a => p.self[a.id] >= 1);
 
@@ -30,7 +30,16 @@ export const rated = (p: Profile) => areasFor(p).every(a => p.self[a.id] >= 1);
 // მოდულების მკაცრი, მიზანზე ორიენტირებული თანმიმდევრობა: სამი ეტაპი, საფუძვლებიდან ექსპერტიზამდე.
 // მოდული მთლიანად გაივლება, გაკვეთილები — მოდულის რიგით. გამოტოვდება მხოლოდ ის მოდული, რომლის
 // ყველა გაკვეთილი მომხმარებლის საწყის დონეზე დაბალია (თვითშეფასებითა და გამოცდილებით).
-export const SEQUENCE: Record<'general' | 'special', { title: string; goal: string; mods: string[] }[]> = {
+export const SEQUENCE: Record<Direction, { title: string; goal: string; mods: string[] }[]> = {
+  // აბიტურიენტის გზა: მოდულები შინაარსის მომზადებისთანავე ჩნდება გზაზე
+  abit: [
+    { title: 'სისტემა, მიზანი და გეგმა', goal: 'გაიგო გამოცდების სისტემა, აირჩიო მიზანი და შეადგინო საკუთარი მზადების გეგმა',
+      mods: ['ab-1', 'ab-2', 'ab-3'] },
+    { title: 'როგორ ვისწავლოთ', goal: 'გამოიყენო სწავლის ეფექტური ხერხები, მართო ყურადღება და ხარისხიანად დაწერო',
+      mods: ['ab-4', 'ab-5', 'ab-6'] },
+    { title: 'გამოცდისთვის მზადყოფნა', goal: 'სტრატეგიულად იმუშაო ტესტზე, მართო სტრესი და მზად იყო გამოცდის დღისთვის',
+      mods: ['ab-7', 'ab-8', 'ab-9'] },
+  ],
   general: [
     { title: 'საფუძვლები', goal: 'დაგეგმო, წარმართო და შეაფასო გაკვეთილი უსაფრთხო, ინკლუზიურ გარემოში',
       mods: ['core-1', 'core-2', 'core-6', 'core-3', 'core-5', 'core-8', 'core-4', 'core-7', 'core-21', 'core-10', 'core-11'] },
@@ -56,9 +65,10 @@ export function buildPath(p: Profile): PathItem[] {
   areas.forEach(a => LV.forEach(lv => a[lv].forEach(id => { where[id] = { area: a, lvl: lv }; })));
   const start = (a: Area) => LV.indexOf(levelFor(p.exp, p.self[a.id] ?? 2));
   const out: PathItem[] = [];
-  SEQUENCE[p.direction === 'special' ? 'special' : 'general'].forEach((st, si) => st.mods.forEach(mid => {
+  SEQUENCE[p.direction].forEach((st, si) => st.mods.forEach(mid => {
     const m = findModule(mid); if (!m) return;
-    const ls = m.lessons.filter(l => where[l.id]);
+    const ls = m.lessons.filter(l => where[l.id] && hasContent(l.id));
+    if (!ls.length) return;
     if (ls.every(l => LV.indexOf(where[l.id].lvl) < start(where[l.id].area))) return;
     ls.forEach((l, k) => out.push({ id: l.id, ...where[l.id], m, l, stage: si, k: k + 1, of: ls.length }));
   }));

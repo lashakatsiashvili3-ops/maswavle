@@ -9,7 +9,7 @@ import type { RewardData } from './Reward';
 import { CardBoard, MatchBoard, OrderBoard, SortBoard, cardParts } from './Boards';
 
 const shuffle = <T,>(a: T[]): T[] => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const KIND: Record<string, string> = { mc: 'აირჩიე სწორი პასუხი', sc: 'სიტუაცია კლასში', tf: 'სიმართლეა თუ მცდარი?', gap: 'შეავსე გამოტოვებული', ord: 'დაალაგე სწორი თანმიმდევრობით', mt: 'დააწყვილე', cls: 'დაალაგე კატეგორიებად', err: 'იპოვე შეცდომა', open: 'ჩამოაყალიბე საკუთარი სიტყვებით' };
+const KIND: Record<string, string> = { mc: 'აირჩიე სწორი პასუხი', sc: 'სიტუაცია', tf: 'სიმართლეა თუ მცდარი?', gap: 'შეავსე გამოტოვებული', ord: 'დაალაგე სწორი თანმიმდევრობით', mt: 'დააწყვილე', cls: 'დაალაგე კატეგორიებად', err: 'იპოვე შეცდომა', open: 'ჩამოაყალიბე საკუთარი სიტყვებით' };
 
 interface Inst { src: Exercise; key: number; ref?: string; retry?: boolean; opts?: { t: string; ok: boolean }[]; bank?: { t: string; i: number }[]; L?: { t: string; i: number }[]; R?: { t: string; i: number }[]; items?: { t: string; c: number; i: number }[] }
 let KEY = 0;

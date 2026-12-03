@@ -129,7 +129,7 @@ export default function App() {
   return <div className="app">
     <header className="top">
       <div className="top-in">
-        <div className="brand"><LeafMark /><span className="bn">მასწავლე</span>{p.direction === 'special' && <em className="tag">სპეციალური მასწავლებელი</em>}</div>
+        <div className="brand"><LeafMark /><span className="bn">მასწავლე</span>{p.direction === 'special' && <em className="tag">სპეციალური მასწავლებელი</em>}{p.direction === 'abit' && <em className="tag">აბიტურიენტი</em>}</div>
         <nav className="tabs" aria-label="მთავარი მენიუ">{NAV.map(([v, t, Ic]) => <button key={v} className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}><Ic /><span>{t}</span></button>)}</nav>
         <div className="stats-top">
           <button className="lightbtn" onClick={() => setLight(true)} aria-label={`შუქი: ${balance(state)}. რისთვის მჭირდება?`}><LeafIcon /> {balance(state)}</button>
@@ -143,7 +143,7 @@ export default function App() {
       {view === 'path' && <PathView key={p.direction} state={state} subjectId={subj} setSubject={setSubject} openLesson={openLesson} practice={practice} quick={quick} quickStop={quickStop} fixStop={fixStop} openGift={openGift} openSim={(s, color) => setSim({ s, color })} update={update} toast={toast} goProfile={() => go('profile')} />}
       {view === 'journal' && <Journal state={state} update={update} toast={toast} />}
       {view === 'profile' && <ProfileView state={state} update={update} sync={sync} acc={acc} account={account.current} reset={reset} toast={toast} />}
-      <p className="foot"><span className="tagline">დამეხმარე · მასწავლე · გამაძლიერე</span><br />მასწავლე · teachme · ვერსია 0.16 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
+      <p className="foot"><span className="tagline">დამეხმარე · მასწავლე · გამაძლიერე</span><br />მასწავლე · teachme · ვერსია 0.17 · {acc.status === 'synced' || sync === 'cloud' ? 'პროგრესი სინქრონიზებულია' : 'პროგრესი ინახება ამ მოწყობილობაზე'}</p>
     </main>
     <nav className="bottom" aria-label="მენიუ">{NAV.map(([v, t, Ic]) => <button key={v} className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}><Ic /><span>{t}</span></button>)}</nav>
     {run && <Lesson key={run.id ?? 'practice'} run={run} state={state} update={update} onClose={() => setRun(null)} toast={toast} />}

@@ -25,6 +25,7 @@ const core10 = require('./core10.cjs');
 const core11 = require('./core11.cjs');
 const sp8 = require('./sp8.cjs');
 const sp9 = require('./sp9.cjs');
+const abit = require('./abit.cjs');
 
 const SUBJECT_IDS = ['ka','ka2','math','foreign','science','physics','chemistry','biology','geography','history','civics','primary-social','art','music','pe','ict','chess'];
 const ROLE_IDS = ['primary','special','mentor'];
@@ -63,18 +64,21 @@ proto.forEach((u, ui) => u.ls.forEach((l, li) => {
 // საგნებისა და როლების ბილიკები (და civics.cjs-ის გაკვეთილები) შენახულია და მოგვიანებით ჩაირთვება: SUBJECTS_ON = true.
 const SUBJECTS_ON = false;
 if (!SUBJECTS_ON) { subjects.length = 0; roles.length = 0; }
-[core1, core2, core3, core4, core5, core6, core7, ...(SUBJECTS_ON ? [civics] : []), special.lessons, sp2, sp3, sp4, sp5, sp6, core8, core9, sp7, core10, core11, sp8, sp9].forEach(f => Object.entries(f).forEach(([id, l]) => lessons[id] = l));
+[core1, core2, core3, core4, core5, core6, core7, ...(SUBJECTS_ON ? [civics] : []), special.lessons, sp2, sp3, sp4, sp5, sp6, core8, core9, sp7, core10, core11, sp8, sp9, abit.lessons].forEach(f => Object.entries(f).forEach(([id, l]) => lessons[id] = l));
 // სპეციალური მასწავლებლის მიმართულება
 const specialCat = { tracks: [...special.tracks, PATHS.spLead].map(t => ({ id: t.id, label: t.label, title: t.title, modules: t.modules.map((m, j) => ({ id: `${t.id}-${j+1}`, title: m[0], lessons: m[1].map((x, k) => ({ id: `${t.id}-${j+1}-${k+1}`, title: x })) })) })) };
 
-const all = [...coreMods, ...subjects.flatMap(s => [...s.did, ...s.know]), ...roles.flatMap(r => r.modules), ...specialCat.tracks.flatMap(t => t.modules)].flatMap(m => m.lessons.map(l => l.id));
+// აბიტურიენტის გზა
+const abitCat = { tracks: [abit.track].map(t => ({ id: t.id, label: t.label, title: t.title, modules: t.modules.map((m, j) => ({ id: `${t.id}-${j+1}`, title: m[0], lessons: m[1].map((x, k) => ({ id: `${t.id}-${j+1}-${k+1}`, title: x })) })) })) };
+
+const all = [...coreMods, ...abitCat.tracks.flatMap(t => t.modules), ...subjects.flatMap(s => [...s.did, ...s.know]), ...roles.flatMap(r => r.modules), ...specialCat.tracks.flatMap(t => t.modules)].flatMap(m => m.lessons.map(l => l.id));
 Object.keys(lessons).forEach(id => { if (!all.includes(id)) throw new Error('lesson without slot ' + id); });
 // სფეროების შემოწმება: ყოველი გაკვეთილის ადგილი ზუსტად ერთ სფეროსა და დონეშია
 for (const [dir, list] of Object.entries(PATHS.areas)) {
   const ids = list.flatMap(a => [...a.a, ...a.b, ...a.c]);
   ids.forEach(id => { if (!all.includes(id)) throw new Error(dir + ': no slot ' + id); });
   if (new Set(ids).size !== ids.length) throw new Error(dir + ': duplicate lesson in areas');
-  const pool = dir === 'general' ? coreMods.flatMap(m => m.lessons.map(l => l.id)) : specialCat.tracks.flatMap(t => t.modules.flatMap(m => m.lessons.map(l => l.id)));
+  const pool = dir === 'general' ? coreMods.flatMap(m => m.lessons.map(l => l.id)) : dir === 'abit' ? abitCat.tracks.flatMap(t => t.modules.flatMap(m => m.lessons.map(l => l.id))) : specialCat.tracks.flatMap(t => t.modules.flatMap(m => m.lessons.map(l => l.id)));
   const miss = pool.filter(id => !ids.includes(id)); if (miss.length) throw new Error(dir + ': not in any area ' + miss.join(','));
 }
 
@@ -105,6 +109,6 @@ specialCat.tracks.forEach(t => add(line('სპეციალური მა�
 fs.writeFileSync(path.join(__dirname, '..', 'CONTENT_STATUS.md'), `# შინაარსის მდგომარეობა\n\nავტომატურად გენერირდება: \`node tools/build-content.cjs\`\n\n| ბილიკი | გაკვეთილის ადგილი | დაწერილი | ექსპერტის მიერ დამტკიცებული |\n|---|---:|---:|---:|\n${report.join('\n')}\n| **სულ** | **${T[0]}** | **${T[1]}** | **${T[2]}** |\n`);
 
 const out = path.join(__dirname, '..', 'src', 'content');
-fs.writeFileSync(path.join(out, 'catalog.json'), JSON.stringify({ version: 1, core: { id: 'core', title: 'საერთო პედაგოგიური ბირთვი', modules: coreMods }, subjects, roles: roles.filter(r => r.id !== 'special'), special: specialCat, paths: PATHS.areas }, null, 1));
+fs.writeFileSync(path.join(out, 'catalog.json'), JSON.stringify({ version: 1, core: { id: 'core', title: 'საერთო პედაგოგიური ბირთვი', modules: coreMods }, subjects, roles: roles.filter(r => r.id !== 'special'), special: specialCat, abit: abitCat, paths: PATHS.areas }, null, 1));
 fs.writeFileSync(path.join(out, 'lessons.json'), JSON.stringify(lessons, null, 1));
 console.log('slots', all.length, 'lessons', Object.keys(lessons).length);

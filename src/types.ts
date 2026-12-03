@@ -1,6 +1,6 @@
 export type Level = 'primary' | 'basic' | 'secondary';
 export type Role = 'subject' | 'primary' | 'mentor';
-export type Direction = 'general' | 'special';
+export type Direction = 'general' | 'special' | 'abit';
 export type Mode = 'did' | 'know' | 'both';
 export type Exp = 'e0' | 'e1' | 'e2' | 'e3';
 export type Lvl = 'a' | 'b' | 'c';
@@ -10,7 +10,7 @@ export interface LessonRef { id: string; title: string }
 export interface Module { id: string; title: string; lessons: LessonRef[]; levels?: Level[]; std?: string; concepts?: string }
 export interface Subject { id: string; name: string; group: string; grades: string; news: string; levels: Level[]; did: Module[]; know: Module[]; misconceptions: string[] }
 export interface RolePath { id: string; title: string; intro: string; modules: Module[] }
-export interface Catalog { version: number; core: { id: string; title: string; modules: Module[] }; subjects: Subject[]; roles: RolePath[]; special: { tracks: { id: string; label: string; title: string; modules: Module[] }[] }; paths: { general: Area[]; special: Area[] } }
+export interface Catalog { version: number; core: { id: string; title: string; modules: Module[] }; subjects: Subject[]; roles: RolePath[]; special: { tracks: { id: string; label: string; title: string; modules: Module[] }[] }; abit: { tracks: { id: string; label: string; title: string; modules: Module[] }[] }; paths: { general: Area[]; special: Area[]; abit: Area[] } }
 
 export type Exercise =
   | { k: 'mc' | 'sc' | 'two' | 'gap'; q: string; o: string[]; a: number; e: string }

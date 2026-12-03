@@ -15,6 +15,7 @@ export interface Track { id: string; label: string; title: string; intro?: strin
 
 // ბილიკები, რომლებიც მომხმარებლის პროფილის მიხედვით ჩანს
 export function tracksFor(p: Profile, subjectId: string | null): Track[] {
+  if (p.direction === 'abit') return CATALOG.abit.tracks.map(t => ({ id: t.id, label: t.label, title: t.title, modules: t.modules }));
   if (p.direction === 'special') return CATALOG.special.tracks.map(t => ({ id: t.id, label: t.label, title: t.title, modules: t.modules }));
   const t: Track[] = [{ id: 'core', label: 'ბირთვი', title: CATALOG.core.title, modules: CATALOG.core.modules }];
   const s = subjectById(subjectId);
@@ -45,7 +46,7 @@ export function nextLesson(tracks: Track[], st: AppState): { m: Module; l: Lesso
 }
 
 export function allModules(): Module[] {
-  return [...CATALOG.core.modules, ...CATALOG.subjects.flatMap(s => [...s.did, ...s.know]), ...CATALOG.roles.flatMap(r => r.modules), ...CATALOG.special.tracks.flatMap(t => t.modules)];
+  return [...CATALOG.core.modules, ...CATALOG.subjects.flatMap(s => [...s.did, ...s.know]), ...CATALOG.roles.flatMap(r => r.modules), ...CATALOG.special.tracks.flatMap(t => t.modules), ...CATALOG.abit.tracks.flatMap(t => t.modules)];
 }
 export const findModule = (id: string) => allModules().find(m => m.id === id) || null;
 export function findLesson(id: string): { m: Module; l: LessonRef } | null {

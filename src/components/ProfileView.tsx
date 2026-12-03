@@ -36,7 +36,8 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
     ['self', 'კომპეტენციის თვითშეფასება', areasFor(p).every(a => p.self[a.id]) ? 'შევსებულია' : 'შესავსებია'],
     ['goal', 'დღის მიზანი', p.goal + ' შუქი'],
   ];
-  const rows = rows0.filter(r => ['dir', 'exp', 'self', 'goal'].includes(r[0]) || (!special && SUBJECTS_ON && r[0] !== 'levels'));
+  const abit = p.direction === 'abit';
+  const rows = rows0.filter(r => abit ? ['dir', 'goal'].includes(r[0]) : ['dir', 'exp', 'self', 'goal'].includes(r[0]) || (!special && SUBJECTS_ON && r[0] !== 'levels'));
 
   return <div>
     <h1 className="pg">ჩემი პროფილი</h1>

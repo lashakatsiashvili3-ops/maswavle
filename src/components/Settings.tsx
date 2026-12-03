@@ -13,6 +13,7 @@ export const ROLES: { id: Role; title: string; desc: string }[] = [
 export const DIRECTIONS: { id: Direction; title: string; desc: string }[] = [
   { id: 'general', title: 'ზოგადი განათლების მასწავლებელი', desc: 'საერთო პედაგოგიური ბირთვი ნებისმიერი საგნის მასწავლებლისთვის: დაგეგმვა, შეფასება, სწავლების სტრატეგიები, კლასის მართვა, ინკლუზია' },
   { id: 'special', title: 'სპეციალური მასწავლებელი', desc: 'ვმუშაობ სპეციალური საგანმანათლებლო საჭიროების მქონე მოსწავლეებთან: ინკლუზიური კლასი, რესურსოთახი, სპეციალური სკოლა' },
+  { id: 'abit', title: 'აბიტურიენტი', desc: 'ვემზადები ერთიანი ეროვნული გამოცდებისთვის: სისტემა, მზადების გეგმა, სწავლის ხერხები, ტესტის სტრატეგიები და თავის მართვა' },
 ];
 
 export function DirectionPicker({ value, onChange }: { value: Direction; onChange: (d: Direction) => void }) {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState } from '../types';
 import type { Sim as SimT, SimChoice } from '../content/sims';
-import { METERS, WHO } from '../content/sims';
+import { metersFor, WHO } from '../content/sims';
 import { earned, today, yesterday } from '../state';
 import { bump } from '../fun';
 import { sfx } from '../sound';
@@ -68,10 +68,10 @@ export default function Sim({ sim, color, state, update, onClose }: Props) {
     <header className="sim-top">
       <div className="sim-h">
         <button className="icon-btn" aria-label="დახურვა" onClick={onClose}><Close size={18} /></button>
-        <div><span className="mut small">კლასის სიმულაცია · {sim.place}</span><b>{sim.title}</b></div>
+        <div><span className="mut small">{sim.dir === 'abit' ? 'სიმულაცია' : 'კლასის სიმულაცია'} · {sim.place}</span><b>{sim.title}</b></div>
         <span className="draft" title="სცენარი ექსპერტის შემოწმებას ელოდება">სამუშაო ვერსია</span>
       </div>
-      {phase !== 'done' && <div className="meters">{METERS.map(([k, t]) => <div key={k} className={'meter m-' + k}>
+      {phase !== 'done' && <div className="meters">{metersFor(sim.dir).map(([k, t]) => <div key={k} className={'meter m-' + k}>
         <span className="mt-h"><span>{t}</span>{delta[k] !== undefined && pick && <em key={si + k} className={delta[k] > 0 ? 'up' : delta[k] < 0 ? 'dn' : ''}>{delta[k] > 0 ? '+' + delta[k] : delta[k] === 0 ? '±0' : '−' + Math.abs(delta[k])}</em>}</span>
         <span className="mt-bar" aria-hidden="true"><i style={{ width: vals[k] + '%' }} /></span>
       </div>)}</div>}
@@ -80,11 +80,11 @@ export default function Sim({ sim, color, state, update, onClose }: Props) {
 
     <div className="lx"><div className="sim-body">
       {phase === 'intro' && <div className="sim-intro">
-        <span className="sim-badge" style={{ background: color }}>კლასის სიმულაცია</span>
+        <span className="sim-badge" style={{ background: color }}>{sim.dir === 'abit' ? 'სიმულაცია' : 'კლასის სიმულაცია'}</span>
         <h2>{sim.title}</h2>
         <p className="mut">{sim.place} · სამი სცენა</p>
         <Bubble who="mentor" t={sim.hook} />
-        <ul className="mut small"><li>ყოველ სცენაში სამი გზიდან აირჩიე ერთი.</li><li>მაჩვენებლები გიჩვენებს, როგორ იმოქმედა შენმა არჩევანმა.</li><li>ცუდი არჩევანიც სწავლის ნაწილია: მენტორი ყოველ ნაბიჯს აგიხსნის.</li></ul>
+        <ul className="mut small"><li>ყოველ სცენაში ოთხი გზიდან აირჩიე ერთი.</li><li>მაჩვენებლები გიჩვენებს, როგორ იმოქმედა შენმა არჩევანმა.</li><li>ცუდი არჩევანიც სწავლის ნაწილია: მენტორი ყოველ ნაბიჯს აგიხსნის.</li></ul>
       </div>}
 
       {phase === 'scene' && <div key={si}>
