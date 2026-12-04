@@ -50,7 +50,7 @@ export default function ProfileView({ state, update, sync, acc, account, reset, 
       ['lamp', balance(state), `შუქი · სულ ${state.xp}`, '#ffb547'],
       ['cal', state.streak, `დღე ზედიზედ · საუკეთესო ${state.best}`, '#ff8f6b'],
       ['star', state.perfect, 'უშეცდომო გაკვეთილი', '#7fd1ae'],
-      ['class', tried, 'კლასში გამოცდილი გამოწვევა', '#9cc3ff'],
+      ['class', tried, p.direction === 'abit' ? 'შესრულებული პრაქტიკული ნაბიჯი' : 'კლასში გამოცდილი გამოწვევა', '#9cc3ff'],
       ['fire', state.cb ?? 0, 'სწორი პასუხები ზედიზედ', '#f3a6c8'],
       ['bolt', state.rb ?? 0, 'სწრაფი რაუნდის რეკორდი', '#c7a6ff'],
     ] as [string, number, string, string][]).map(([ic, v, t, c]) => <div key={ic} className="st2"><span className="st2-i" style={{ background: c }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16233a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={SI[ic]} /></svg></span><b>{v}</b><span>{t}</span></div>)}</div>

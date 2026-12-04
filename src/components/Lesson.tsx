@@ -27,6 +27,7 @@ export interface LessonRun { id: string | null; title: string; content: LessonCo
 interface Props { run: LessonRun; state: AppState; update: (f: (s: AppState) => AppState) => void; onClose: () => void; toast: (m: string) => void }
 
 export default function Lesson({ run, state, update, onClose, toast }: Props) {
+  const ab = state.profile?.direction === 'abit';
   const total = run.content.ex.length;
   const [phase, setPhase] = useState<'card' | 'ask' | 'fb' | 'fixintro' | 'done' | 'nohearts'>(run.content.card && !run.practice ? 'card' : 'ask');
   const [queue, setQueue] = useState<Inst[]>(() => run.content.ex.map((x, i) => inst(x, run.refs ? run.refs[i] : run.id ? run.id + '#' + i : undefined)));
@@ -223,9 +224,9 @@ export default function Lesson({ run, state, update, onClose, toast }: Props) {
         title={run.fix ? 'შეცდომები გამოსწორებულია!' : run.practice ? 'ვარჯიში დასრულდა!' : 'გაკვეთილი დასრულდა!'}
         sub={run.practice ? 'ენერგიის ერთი ერთეული აღდგა.' : `„${run.title}“ · სკოლაში ახალი ფანჯარა აინთო`}>
         {!run.practice && run.content.ch && <div className="ch">
-          <p className="eyebrow">კლასის გამოწვევა</p><p>{run.content.ch}</p>
-          <textarea value={note} onChange={e => setNote(e.target.value)} placeholder="როგორ გამოიყენებ შენს კლასში? (არასავალდებულო)" aria-label="შენი გეგმა" />
-          <p className="small mut">ჩანაწერში მოსწავლეების სახელებს ნუ მიუთითებ.</p>
+          <p className="eyebrow">{ab ? 'პრაქტიკული ნაბიჯი' : 'კლასის გამოწვევა'}</p><p>{run.content.ch}</p>
+          <textarea value={note} onChange={e => setNote(e.target.value)} placeholder={ab ? 'როდის და როგორ შეასრულებ? (არასავალდებულო)' : 'როგორ გამოიყენებ შენს კლასში? (არასავალდებულო)'} aria-label="შენი გეგმა" />
+          {!ab && <p className="small mut">ჩანაწერში მოსწავლეების სახელებს ნუ მიუთითებ.</p>}
         </div>}
         {run.content.src && !run.practice && <p className="small mut">წყარო: {run.content.src}</p>}
       </Reward>}

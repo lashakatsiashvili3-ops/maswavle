@@ -29,7 +29,7 @@ export const QUESTS: Record<QuestId, Quest> = {
   round1: { id: 'round1', title: 'გაიარე ერთი სწრაფი რაუნდი', target: 1, icon: 'timer' },
   perfect1: { id: 'perfect1', title: 'გაიარე გაკვეთილი შეცდომის გარეშე', target: 1, icon: 'star' },
   practice1: { id: 'practice1', title: 'გაიარე ერთი ვარჯიში', target: 1, icon: 'repeat' },
-  sim1: { id: 'sim1', title: 'გაიარე ერთი კლასის სიმულაცია', target: 1, icon: 'class' },
+  sim1: { id: 'sim1', title: 'გაიარე ერთი სცენა', target: 1, icon: 'class' },
 };
 export const GIFT = 50;
 const hash = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };

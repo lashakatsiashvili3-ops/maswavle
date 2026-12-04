@@ -95,22 +95,34 @@ export function stopsFor(p: Profile, st: AppState, path: PathItem[]): Stop[] {
   const order = areas.map((a, i) => ({ a, r: p.self[a.id] ?? 2, i })).sort((x, y) => x.r - y.r || x.i - y.i).map(x => x.a.id);
   const left = SIMS.filter(s => s.dir === p.direction).sort((x, y) => order.indexOf(x.area) - order.indexOf(y.area));
   const out: Stop[] = []; let seg: string[] = [], segAreas: string[] = [], qn = 0, chn = 0, next: 'sim' | 'quick' = 'sim', gap = 0;
+  let seen0 = 0;
   path.forEach(it => {
+    seen0++;
     out.push({ kind: 'lesson', it, done: !!st.done[it.id] }); seg.push(it.id); segAreas.push(it.area.id); gap++;
-    const need = !qn && !chn ? 3 : left.length ? 4 : 5;
+    // მოკლე გზაზე (მაგალითად, აბიტურიენტის) გაჩერებები უფრო ხშირია, რომ ყველა სცენა გზაზე დაეტიოს
+    const short = path.length < 60, base = short ? 3 : 4;
+    const need = !qn && !chn ? 3 : left.length ? base : 5;
     if (gap < need) return;
     gap = 0;
-    if (next === 'sim' && left.length) {
+    const slotsLeft = Math.floor((path.length - seen0) / base);
+    const pushSim = () => {
       const k = Math.max(0, left.findIndex(s => segAreas.includes(s.area)));
       const sim = left.splice(k, 1)[0], done = !!st.sims?.[sim.id];
       out.push({ kind: 'sim', done, ch: { n: chn + 1, title: CHAPTERS[chn] || `თავი ${chn + 1}`, sim, area: areas.find(a => a.id === sim.area) || areas[0], done } });
-      chn++; segAreas = []; next = 'quick';
-    } else {
+      chn++; segAreas = [];
+    };
+    const pushQuick = () => {
       qn++; const id = 'q' + qn; out.push({ kind: 'quick', id, n: qn, ids: seg, done: !!st.pq?.[id] });
       // მონაკვეთის შეჯამება: ამ მონაკვეთის გაკვეთილებსა და რაუნდში დაშვებული ყველა შეცდომა
       const refs = [...new Set([...seg.flatMap(l => st.miss?.[l] || []), ...(st.miss?.[id] || [])])];
       if (refs.length) out.push({ kind: 'fix', id: 'r-' + id, refs, scope: 'segment', title: `მონაკვეთი ${qn}`, done: !!st.fix?.['r-' + id] });
-      seg = []; next = 'sim';
+      seg = [];
+    };
+    if (next === 'sim' && left.length) { pushSim(); next = 'quick'; }
+    else {
+      pushQuick(); next = 'sim';
+      // სცენები ბევრია დარჩენილ გზასთან შედარებით: რაუნდის შემდეგ სცენაც ემატება
+      if (left.length && left.length >= slotsLeft) { pushSim(); next = 'quick'; }
     }
   });
   // დარჩენილი სცენები მოკლე გზის ბოლოს
